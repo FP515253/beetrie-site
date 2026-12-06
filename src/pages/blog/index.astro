@@ -1,0 +1,284 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { getCollection } from 'astro:content';
+import {
+  getSortedReleases,
+  getLatestReleaseVersion,
+  getSeriesTotalParts,
+  getActionBadgeStyle,
+} from '../../utils/releases';
+
+const blogPosts = await getCollection('blog');
+const sortedReleases = await getSortedReleases();
+const latestVersion = getLatestReleaseVersion(sortedReleases);
+const latestReleases = sortedReleases.filter((r) => r.data.releaseVersion === latestVersion);
+const totalLatestParts = getSeriesTotalParts(sortedReleases, latestVersion);
+
+const sortedBlogs = blogPosts.sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
+---
+
+<BaseLayout
+  title="Technical Articles & SCM Playbooks | BeeTrie"
+  description={`In-depth technical guides, SQL diagnostics, ${latestVersion} release readiness playbooks, and integration architecture patterns for Oracle Cloud SCM.`}
+>
+  <Header currentPath="/blog" />
+
+  <main class="flex-grow pt-24 pb-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      
+      <!-- Breadcrumb -->
+      <nav class="flex items-center text-xs font-mono text-slate-500 mb-8 space-x-2">
+        <a href="/" class="hover:text-slate-900 transition-colors">Home</a>
+        <span class="text-slate-300">/</span>
+        <span class="text-slate-700 font-semibold">Blog & Articles</span>
+      </nav>
+
+      <!-- Page Header -->
+      <div class="max-w-xl mb-10">
+        <div class="text-[11px] font-mono font-semibold uppercase text-amber-600 tracking-wider mb-2">
+          Knowledge Base
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mb-2">
+          Oracle SCM Engineering Articles
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 leading-normal">
+          Field-tested SQL scripts, FBDI pipeline remediation, and quarterly update playbooks.
+        </p>
+      </div>
+
+      <!-- Latest Release Roadmap Section -->
+      <section class="mb-14">
+        <div class="flex flex-wrap items-center justify-between mb-5 gap-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-600 text-white">
+              LATEST SERIES
+            </span>
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight">
+              Oracle SCM {latestVersion} Upgrade Roadmap
+            </h2>
+          </div>
+          <div class="flex items-center gap-3 text-xs font-mono">
+            <span class="text-slate-400">{totalLatestParts} {totalLatestParts === 1 ? 'Part' : 'Parts'} Documented</span>
+            <a href="/releases" class="text-amber-700 hover:text-amber-800 font-semibold">
+              All Release Drops →
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {latestReleases.map((release) => {
+            const badgeStyle = getActionBadgeStyle(release.data.actionRequired);
+
+            return (
+              <article class="rounded-xl bg-gradient-to-b from-amber-50/40 via-white to-white border border-amber-200/70 p-5 shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-200 flex flex-col justify-between group">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">
+                      Part {release.data.partNumber} of {totalLatestParts}
+                    </span>
+                    <span class="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-slate-100 text-slate-700">
+                      {release.data.module}
+                    </span>
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-amber-700 transition-colors leading-snug mb-2 line-clamp-2">
+                    <a href={`/releases/${release.slug}`}>
+                      {release.data.title}
+                    </a>
+                  </h3>
+
+                  <p class="text-xs text-slate-600 leading-relaxed font-normal line-clamp-2 mb-4">
+                    {release.data.description}
+                  </p>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono">
+                  <span class={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeStyle.classes}`}>
+                    {badgeStyle.shortLabel}
+                  </span>
+                  <a
+                    href={`/releases/${release.slug}`}
+                    class="font-semibold text-slate-900 group-hover:text-amber-700 flex items-center gap-1"
+                  >
+                    Read Guide <span class="transition-transform group-hover:translate-x-0.5">→</span>
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      <!-- Community & Troubleshooting Articles Section -->
+      <section>
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900 tracking-tight">
+              Community Troubleshooting & Engineering Guides
+            </h2>
+            <span class="text-xs font-mono text-slate-400">Production Triage & Diagnostic SQL</span>
+          </div>
+
+          <!-- Interactive Module Filter & Quick Search -->
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative">
+              <input
+                id="blog-search-input"
+                type="search"
+                placeholder="Search playbooks..."
+                aria-label="Search community articles"
+                class="pl-8 pr-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 w-48 sm:w-56 transition-all"
+              />
+              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80" role="group" aria-label="Filter by module">
+              <button
+                type="button"
+                data-module="all"
+                class="blog-module-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-2xs"
+              >
+                All
+              </button>
+              {blogModules.map((mod) => (
+                <button
+                  type="button"
+                  data-module={mod}
+                  class="blog-module-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+                >
+                  {mod}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div id="blog-articles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {sortedBlogs.map((post) => {
+            const formattedDate = new Intl.DateTimeFormat('en-US', {
+              year: 'numeric',
+              month: 'short',
+              day: 'numeric',
+            }).format(post.data.pubDate);
+
+            const searchText = `${post.data.title} ${post.data.description} ${post.data.module} ${(post.data.tags || []).join(' ')}`.toLowerCase();
+
+            return (
+              <article
+                data-module={post.data.module}
+                data-search={searchText}
+                class="blog-article-card rounded-xl bg-white border border-[#E5E7EB] p-5 shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
+              >
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-3">
+                    <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                      {post.data.module}
+                    </span>
+                    <span class="text-[11px] font-mono text-slate-400">
+                      {post.data.readTime || '8 min read'}
+                    </span>
+                  </div>
+
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-amber-700 transition-colors leading-snug mb-2 line-clamp-2">
+                    <a href={`/blog/${post.slug}`}>
+                      {post.data.title}
+                    </a>
+                  </h3>
+
+                  <p class="text-xs text-slate-600 leading-relaxed font-normal line-clamp-2 mb-4">
+                    {post.data.description}
+                  </p>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono">
+                  <span class="text-slate-400">{formattedDate}</span>
+                  <a
+                    href={`/blog/${post.slug}`}
+                    class="font-semibold text-slate-900 group-hover:text-amber-700 flex items-center gap-1"
+                  >
+                    Read Playbook <span class="transition-transform group-hover:translate-x-0.5">→</span>
+                  </a>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        <div id="blog-empty-state" class="hidden mt-6 p-8 rounded-xl bg-white border border-slate-200 text-center text-xs text-slate-500 font-mono">
+          No playbooks matched your current filter. Try clearing the search box.
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<script>
+  function initBlogArchiveFilters() {
+    const moduleBtns = document.querySelectorAll('.blog-module-btn');
+    const searchInput = document.getElementById('blog-search-input') as HTMLInputElement | null;
+    const cards = document.querySelectorAll('.blog-article-card');
+    const emptyState = document.getElementById('blog-empty-state');
+
+    if (cards.length === 0) return;
+
+    let activeModule = 'all';
+
+    function applyFilters() {
+      const query = (searchInput?.value || '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const el = card as HTMLElement;
+        const mod = el.getAttribute('data-module') || '';
+        const text = el.getAttribute('data-search') || '';
+        const matchesModule = activeModule === 'all' || mod === activeModule;
+        const matchesQuery = !query || text.includes(query);
+
+        if (matchesModule && matchesQuery) {
+          el.classList.remove('hidden', 'card-enter');
+          el.classList.add('flex');
+          void el.offsetWidth;
+          el.classList.add('card-enter');
+          visibleCount++;
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex', 'card-enter');
+        }
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', visibleCount > 0);
+      }
+    }
+
+    moduleBtns.forEach((btn) => {
+      (btn as HTMLElement).onclick = () => {
+        activeModule = btn.getAttribute('data-module') || 'all';
+        moduleBtns.forEach((b) => {
+          const isMatch = b.getAttribute('data-module') === activeModule;
+          b.className = isMatch
+            ? 'blog-module-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-2xs'
+            : 'blog-module-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+        });
+        applyFilters();
+      };
+    });
+
+    if (searchInput) {
+      searchInput.oninput = applyFilters;
+    }
+  }
+
+  document.addEventListener('astro:page-load', initBlogArchiveFilters);
+</script>

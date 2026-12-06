@@ -1,0 +1,207 @@
+---
+import { getSortedReleases, getLatestReleaseVersion } from '../utils/releases';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+const releases = await getSortedReleases();
+const latestVersion = getLatestReleaseVersion(releases);
+---
+
+<header
+  id="site-header"
+  class="fixed top-0 left-0 right-0 z-50 backdrop-blur-md bg-white/85 border-b border-[#E5E7EB] transition-all duration-200"
+>
+  <div class="max-w-6xl mx-auto px-4 sm:px-6">
+    <div class="flex items-center justify-between h-16">
+      
+      <!-- Brand Logo -->
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 border border-slate-800 p-1.5 flex items-center justify-center text-amber-500 shadow-sm group-hover:border-amber-600 group-hover:scale-105 transition-all duration-200">
+          <svg class="w-full h-full" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z" stroke="#D97706" stroke-width="2" stroke-linejoin="round" />
+            <circle cx="12" cy="8" r="1.8" fill="#D97706" />
+            <circle cx="8" cy="15" r="1.5" fill="#F59E0B" />
+            <circle cx="16" cy="15" r="1.5" fill="#F59E0B" />
+          </svg>
+        </div>
+        <span class="text-lg font-bold tracking-tight text-slate-900 font-sans">
+          Bee<span class="text-amber-600">Trie</span>
+        </span>
+      </a>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden md:flex items-center space-x-5 lg:space-x-6 text-xs font-medium text-slate-600" aria-label="Primary navigation">
+        <a
+          href="/#offerings"
+          data-nav-section="offerings"
+          class={`nav-link transition-colors hover:text-slate-900 py-1 ${currentPath === '/#offerings' ? 'text-amber-600 font-semibold' : ''}`}
+        >
+          Offerings
+        </a>
+
+        <a
+          href="/#custom-software"
+          data-nav-section="custom-software"
+          class={`nav-link transition-colors hover:text-slate-900 py-1 ${currentPath === '/#custom-software' ? 'text-amber-600 font-semibold' : ''}`}
+        >
+          Custom Software
+        </a>
+
+        <a
+          href="/#extension"
+          data-nav-section="extension"
+          class={`nav-link transition-colors hover:text-slate-900 flex items-center gap-1.5 py-1 ${currentPath === '/#extension' ? 'text-amber-600 font-semibold' : ''}`}
+        >
+          <span>Extension</span>
+          <span class="font-mono text-[9px] bg-amber-50 text-amber-700 border border-amber-200/80 px-1 py-0.2 rounded">Free</span>
+        </a>
+
+        <a
+          href="/releases"
+          class={`nav-link transition-colors hover:text-slate-900 flex items-center gap-1.5 py-1 ${currentPath.startsWith('/releases') ? 'text-amber-600 font-semibold' : ''}`}
+        >
+          <span>Release Notes</span>
+          <span class="font-mono text-[9px] bg-slate-100 text-slate-700 border border-slate-200 px-1.5 py-0.2 rounded font-semibold">{latestVersion}</span>
+        </a>
+
+        <a
+          href="/blog"
+          class={`nav-link transition-colors hover:text-slate-900 py-1 ${currentPath.startsWith('/blog') ? 'text-amber-600 font-semibold' : ''}`}
+        >
+          Blog & Articles
+        </a>
+
+        <a
+          href="/#contact"
+          data-nav-section="contact"
+          class={`nav-link transition-colors hover:text-slate-900 py-1 ${currentPath === '/#contact' ? 'text-amber-600 font-semibold' : ''}`}
+        >
+          Contact
+        </a>
+      </nav>
+
+      <!-- Action Button & Admin Quick Link -->
+      <div class="hidden sm:flex items-center space-x-3">
+        <a
+          href="/admin/"
+          data-astro-reload
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-[11px] font-mono text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors border border-transparent hover:border-slate-200"
+          title="Open Git-Backed Markdown Admin CMS"
+        >
+          <svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+          </svg>
+          <span>Admin</span>
+        </a>
+
+        <a
+          href="/#contact"
+          class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold tracking-tight bg-slate-900 hover:bg-slate-800 text-white transition-all duration-200 shadow-sm hover:shadow hover:-translate-y-0.5 active:translate-y-0"
+        >
+          Book 15-Min Call
+        </a>
+      </div>
+
+      <!-- Mobile Menu Toggle -->
+      <div class="flex md:hidden">
+        <button
+          id="mobile-menu-toggle"
+          type="button"
+          aria-label="Toggle Navigation"
+          aria-expanded="false"
+          aria-controls="mobile-menu"
+          class="p-1.5 rounded-md text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 cursor-pointer transition-colors"
+        >
+          <svg id="mobile-icon-open" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
+          </svg>
+          <svg id="mobile-icon-close" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Mobile Dropdown -->
+  <div
+    id="mobile-menu"
+    class="hidden md:hidden border-t border-slate-200 bg-white/95 backdrop-blur-md px-4 pt-3 pb-5 space-y-2.5 text-xs font-medium text-slate-700 shadow-lg"
+  >
+    <a href="/#offerings" class="block py-1.5 hover:text-amber-600 transition-colors">Offerings</a>
+    <a href="/#custom-software" class="block py-1.5 hover:text-amber-600 transition-colors">Customised Software</a>
+    <a href="/#extension" class="block py-1.5 hover:text-amber-600 transition-colors">Extension (SCM Compass)</a>
+    <a href="/releases" class="block py-1.5 hover:text-amber-600 flex items-center justify-between transition-colors">
+      <span>Release Notes & Upgrades</span>
+      <span class="font-mono text-[10px] bg-amber-50 text-amber-800 px-1.5 py-0.5 rounded border border-amber-200">{latestVersion}</span>
+    </a>
+    <a href="/blog" class="block py-1.5 hover:text-amber-600 transition-colors">Blog & Troubleshooting Articles</a>
+    <a href="/#contact" class="block py-1.5 hover:text-amber-600 transition-colors">Contact Practice</a>
+    <a href="/admin/" data-astro-reload target="_blank" rel="noopener noreferrer" class="block py-1.5 hover:text-amber-600 font-mono text-slate-500 transition-colors">
+      Admin Markdown CMS (CMS Studio) ↗
+    </a>
+    <div class="pt-2 border-t border-slate-100">
+      <a href="/#contact" class="block w-full text-center py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold transition-colors">
+        Book 15-Min Call
+      </a>
+    </div>
+  </div>
+</header>
+
+<script>
+  let headerScrollBound = false;
+
+  function updateHeaderScrollState() {
+    const header = document.getElementById('site-header');
+    if (!header) return;
+    if (window.scrollY > 12) {
+      header.classList.add('shadow-sm', 'bg-white/95', 'border-slate-200/90');
+      header.classList.remove('bg-white/85');
+    } else {
+      header.classList.remove('shadow-sm', 'bg-white/95', 'border-slate-200/90');
+      header.classList.add('bg-white/85');
+    }
+  }
+
+  function initHeader() {
+    const toggleBtn = document.getElementById('mobile-menu-toggle');
+    const menu = document.getElementById('mobile-menu');
+    const iconOpen = document.getElementById('mobile-icon-open');
+    const iconClose = document.getElementById('mobile-icon-close');
+
+    if (toggleBtn && menu) {
+      const setMenuState = (open: boolean) => {
+        menu.classList.toggle('hidden', !open);
+        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        iconOpen?.classList.toggle('hidden', open);
+        iconClose?.classList.toggle('hidden', !open);
+      };
+
+      // Always ensure menu is closed on page navigation
+      setMenuState(false);
+
+      toggleBtn.onclick = () => {
+        const isClosed = menu.classList.contains('hidden');
+        setMenuState(isClosed);
+      };
+
+      menu.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => setMenuState(false));
+      });
+    }
+
+    if (!headerScrollBound) {
+      window.addEventListener('scroll', updateHeaderScrollState, { passive: true });
+      headerScrollBound = true;
+    }
+    updateHeaderScrollState();
+  }
+
+  document.addEventListener('astro:page-load', initHeader);
+</script>

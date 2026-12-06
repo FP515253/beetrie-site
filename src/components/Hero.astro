@@ -1,0 +1,91 @@
+---
+// Hero.astro — Linear/Vercel Inspired Centered Minimal Layout with Staggered Entrance
+import { getSortedReleases, getLatestReleaseVersion } from '../utils/releases';
+
+const releases = await getSortedReleases();
+const latestVersion = getLatestReleaseVersion(releases);
+const latestReleaseArticles = releases.filter((r) => r.data.releaseVersion === latestVersion);
+---
+
+<section id="hero" class="pt-24 pb-12 md:pt-28 md:pb-16 text-center relative overflow-hidden scroll-mt-20">
+  <!-- Subtle ambient radial accent -->
+  <div
+    aria-hidden="true"
+    class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[42rem] h-[20rem] bg-[radial-gradient(ellipse_at_center,rgba(217,119,6,0.08),transparent_70%)] z-[-1]"
+  ></div>
+
+  <div class="max-w-4xl mx-auto px-4 sm:px-6">
+    
+    <!-- Interactive Studio & Latest Release Pill -->
+    <div class="hero-stagger inline-flex flex-wrap items-center justify-center gap-2 mb-6" style="animation-delay: 0ms;">
+      <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 border border-slate-200/80 text-[11px] font-mono text-slate-700 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse"></span>
+        <span>Oracle Cloud SCM Technical Studio</span>
+      </span>
+
+      <a
+        href="/releases"
+        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50/90 hover:bg-amber-100/90 border border-amber-200/80 text-[11px] font-mono font-medium text-amber-900 shadow-sm transition-all hover:-translate-y-0.5"
+      >
+        <span class="font-bold text-amber-700">{latestVersion} Roadmap</span>
+        <span class="text-amber-600">·</span>
+        <span>{latestReleaseArticles.length} Guides →</span>
+      </a>
+    </div>
+
+    <!-- Bold Headline -->
+    <h1
+      class="hero-stagger text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight text-slate-900 leading-[1.1] mb-5"
+      style="animation-delay: 70ms;"
+    >
+      Precision Engineering for <span class="text-slate-900 underline decoration-amber-500/45 decoration-4 underline-offset-4">Oracle Cloud SCM</span>.
+    </h1>
+
+    <!-- 1-Sentence Subheadline -->
+    <p
+      class="hero-stagger text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed mb-8"
+      style="animation-delay: 140ms;"
+    >
+      Custom OIC integrations, BI Publisher reporting, and rapid technical issue resolution.
+    </p>
+
+    <!-- CTAs -->
+    <div
+      class="hero-stagger flex flex-col sm:flex-row items-center justify-center gap-3 mb-12"
+      style="animation-delay: 210ms;"
+    >
+      <a
+        href="#contact"
+        class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-2.5 rounded-lg text-xs font-semibold tracking-tight bg-slate-900 hover:bg-slate-800 text-white transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5 active:translate-y-0 group"
+      >
+        <span>Book 15-Min Call</span>
+        <svg class="w-3.5 h-3.5 ml-1.5 text-amber-400 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+        </svg>
+      </a>
+      <a
+        href="#offerings"
+        class="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-xs font-semibold tracking-tight bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 shadow-2xs"
+      >
+        Explore Offerings
+      </a>
+    </div>
+
+    <!-- Clean Tech-Stack Pill Bar -->
+    <div
+      class="hero-stagger pt-6 border-t border-slate-200/80 max-w-2xl mx-auto flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono text-slate-600"
+      style="animation-delay: 280ms;"
+    >
+      <span class="px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-xs hover:border-amber-300 transition-colors">Oracle Fusion SCM</span>
+      <span class="text-slate-300">•</span>
+      <span class="px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-xs hover:border-amber-300 transition-colors">OIC Gen 3</span>
+      <span class="text-slate-300">•</span>
+      <span class="px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-xs hover:border-amber-300 transition-colors">REST / FBDI</span>
+      <span class="text-slate-300">•</span>
+      <span class="px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-xs hover:border-amber-300 transition-colors">OTBI / BI Pub</span>
+      <span class="text-slate-300">•</span>
+      <span class="px-2.5 py-1 rounded-md bg-white border border-slate-200 shadow-xs hover:border-amber-300 transition-colors">Redwood UI</span>
+    </div>
+
+  </div>
+</section>

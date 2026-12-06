@@ -1,0 +1,136 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Hero from '../components/Hero.astro';
+import Offerings from '../components/Offerings.astro';
+import CustomSoftware from '../components/CustomSoftware.astro';
+import OpenSource from '../components/OpenSource.astro';
+import Testimonials from '../components/Testimonials.astro';
+import ArticlesSection from '../components/ArticlesSection.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+
+const navSections = [
+  { id: 'hero', label: 'Overview' },
+  { id: 'offerings', label: 'Capabilities' },
+  { id: 'custom-software', label: 'Custom Software' },
+  { id: 'extension', label: 'SCM Compass' },
+  { id: 'testimonials', label: 'Outcomes' },
+  { id: 'articles', label: 'Knowledge Hub' },
+  { id: 'contact', label: 'Contact Practice' },
+];
+---
+
+<BaseLayout
+  title="BeeTrie — Precision Engineering for Oracle Cloud SCM"
+  description="Custom OIC integrations, bespoke SCM software, BI Publisher reporting, and rapid technical issue resolution for Oracle Cloud SCM."
+>
+  <Header currentPath="/" />
+  
+  <main class="flex-grow relative">
+    
+    <!-- Sticky Section Progress Rail (Desktop Floating Pill) -->
+    <nav
+      id="section-progress-rail"
+      aria-label="Section progress navigation"
+      class="hidden xl:flex fixed right-6 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-3 bg-white/90 backdrop-blur-md py-3.5 px-2 rounded-full border border-slate-200 shadow-elevated transition-all"
+    >
+      {navSections.map((sec, idx) => (
+        <a
+          href={`#${sec.id}`}
+          data-target={sec.id}
+          class="progress-dot group relative flex items-center justify-center p-1 rounded-full cursor-pointer"
+          aria-label={`Scroll to ${sec.label}`}
+        >
+          <span
+            class={`dot-indicator w-2.5 h-2.5 rounded-full transition-all duration-200 group-hover:scale-125 ${
+              idx === 0 ? 'bg-amber-600 ring-4 ring-amber-500/20 scale-125' : 'bg-slate-300'
+            }`}
+          ></span>
+          <span class="absolute right-8 px-2 py-0.5 rounded bg-slate-900 text-white font-mono text-[10px] tracking-tight whitespace-nowrap opacity-0 pointer-events-none transition-opacity duration-150 group-hover:opacity-100 shadow-md">
+            {sec.label}
+          </span>
+        </a>
+      ))}
+    </nav>
+
+    <!-- Sections with continuous dot-grid transitions -->
+    <Hero />
+
+    <div class="section-dot-divider" aria-hidden="true"></div>
+
+    <Offerings />
+
+    <CustomSoftware />
+
+    <OpenSource />
+
+    <Testimonials />
+
+    <div class="section-dot-divider" aria-hidden="true"></div>
+
+    <ArticlesSection />
+
+    <div class="section-dot-divider" aria-hidden="true"></div>
+
+    <Contact />
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<script>
+  const SECTION_IDS = ['hero', 'offerings', 'custom-software', 'extension', 'testimonials', 'articles', 'contact'];
+  let scrollSpyBound = false;
+
+  function updateActiveSectionIndicators() {
+    const dots = document.querySelectorAll('.progress-dot');
+    const headerLinks = document.querySelectorAll('[data-nav-section]');
+    if (dots.length === 0) return;
+
+    const triggerOffset = window.innerHeight * 0.35;
+    let activeId = SECTION_IDS[0];
+
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.top <= triggerOffset) {
+        activeId = id;
+      }
+    }
+
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+      activeId = 'contact';
+    }
+
+    dots.forEach((dot) => {
+      const indicator = dot.querySelector('.dot-indicator');
+      const isMatch = dot.getAttribute('data-target') === activeId;
+      if (isMatch) {
+        indicator?.classList.remove('bg-slate-300');
+        indicator?.classList.add('bg-amber-600', 'ring-4', 'ring-amber-500/20', 'scale-125');
+      } else {
+        indicator?.classList.remove('bg-amber-600', 'ring-4', 'ring-amber-500/20', 'scale-125');
+        indicator?.classList.add('bg-slate-300');
+      }
+    });
+
+    headerLinks.forEach((link) => {
+      const target = link.getAttribute('data-nav-section');
+      const isMatch = target === activeId;
+      link.classList.toggle('text-amber-600', isMatch);
+      link.classList.toggle('font-semibold', isMatch);
+    });
+  }
+
+  function initHomeScrollSpy() {
+    if (!scrollSpyBound) {
+      window.addEventListener('scroll', updateActiveSectionIndicators, { passive: true });
+      scrollSpyBound = true;
+    }
+    updateActiveSectionIndicators();
+  }
+
+  document.addEventListener('astro:page-load', initHomeScrollSpy);
+</script>

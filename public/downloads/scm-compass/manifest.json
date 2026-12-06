@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "SCM Compass - Redwood Quick-Jump",
+  "version": "1.0.0",
+  "description": "Instant keyboard command palette to jump directly to Oracle Cloud SCM Redwood screens.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SCM Compass (Cmd+K)"
+  },
+  "permissions": ["activeTab"]
+}

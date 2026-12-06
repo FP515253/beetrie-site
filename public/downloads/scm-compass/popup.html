@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>SCM Compass — Redwood Quick-Jump</title>
+  <style>
+    body { width: 340px; margin: 0; padding: 12px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #FAFAFA; color: #0F172A; }
+    .header { font-size: 13px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 10px; background: #FEF3C7; color: #B45309; padding: 2px 6px; border-radius: 4px; font-family: monospace; }
+    input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; border: 1px solid #E2E8F0; font-size: 13px; outline: none; margin-bottom: 8px; }
+    input:focus { border-color: #D97706; }
+    .item { padding: 8px; border-radius: 6px; background: white; border: 1px solid #E2E8F0; margin-bottom: 6px; cursor: pointer; }
+    .item:hover { border-color: #D97706; background: #FFFBEB; }
+    .item-title { font-weight: 600; font-size: 12px; }
+    .item-path { font-size: 10px; color: #64748B; font-family: monospace; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <span>SCM Compass</span>
+    <span class="badge">Redwood</span>
+  </div>
+  <input type="text" placeholder="Type page name (e.g. New Pick Wave)..." autofocus id="search">
+  <div id="results">
+    <div class="item" data-url="/fscmUI/redwood/inventory/pick-wave">
+      <div class="item-title">Create Pick Wave</div>
+      <div class="item-path">/fscmUI/redwood/inventory/pick-wave</div>
+    </div>
+    <div class="item" data-url="/fscmUI/redwood/inventory/reservations">
+      <div class="item-title">Manage Reservations & Picks</div>
+      <div class="item-path">/fscmUI/redwood/inventory/reservations</div>
+    </div>
+    <div class="item" data-url="/fscmUI/redwood/order-management/orders">
+      <div class="item-title">Create Sales Order (Redwood)</div>
+      <div class="item-path">/fscmUI/redwood/order-management/orders</div>
+    </div>
+  </div>
+</body>
+</html>

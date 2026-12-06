@@ -1,0 +1,151 @@
+---
+import { ViewTransitions } from 'astro:transitions';
+import '../styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+  ogType?: string;
+}
+
+const {
+  title = 'BeeTrie — Oracle Cloud SCM Technical Practice',
+  description = 'High-trust technical engineering studio for Oracle Cloud SCM. Custom OIC integrations, BI Publisher reporting, and rapid technical issue resolution.',
+  canonicalUrl = Astro.url.href,
+  ogType = 'website',
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" class="scroll-smooth bg-[#FAFAFA]">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="generator" content={Astro.generator} />
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href={canonicalUrl} />
+
+    <!-- Primary Meta Tags -->
+    <title>{title}</title>
+    <meta name="title" content={title} />
+    <meta name="description" content={description} />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content="BeeTrie" />
+    <meta property="og:image" content="https://beetrie.com/og-image.png" />
+
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image" />
+    <meta property="twitter:url" content={canonicalUrl} />
+    <meta property="twitter:title" content={title} />
+    <meta property="twitter:description" content={description} />
+
+    <!-- RSS & AI Agent Discovery -->
+    <link rel="alternate" type="application/rss+xml" title="BeeTrie RSS Feed" href="/rss.xml" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
+
+    <!-- Smooth Client-Side View Transitions -->
+    <ViewTransitions />
+
+    <slot name="head" />
+  </head>
+  <body class="min-h-screen bg-[#FAFAFA] text-[#0F172A] flex flex-col antialiased selection:bg-amber-100 selection:text-amber-900">
+    <!-- Top Scroll Progress Indicator -->
+    <div
+      id="global-scroll-progress"
+      aria-hidden="true"
+      class="fixed top-0 left-0 h-[2px] bg-gradient-to-r from-amber-500 via-amber-600 to-teal-600 z-[60] pointer-events-none transition-[width] duration-75 ease-out"
+      style="width: 0%;"
+    ></div>
+
+    <!-- Subtle technical grid background -->
+    <div class="fixed inset-0 pointer-events-none z-[-1] overflow-hidden opacity-60">
+      <div class="absolute inset-0 bg-[linear-gradient(to_right,#E2E8F0_1px,transparent_1px),linear-gradient(to_bottom,#E2E8F0_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_70%_50%_at_50%_0%,#000_70%,transparent_100%)]"></div>
+    </div>
+
+    <slot />
+
+    <!-- Global Scroll-Reveal & Progress Bar Controller (ViewTransitions Safe) -->
+    <script>
+      let revealObserver: IntersectionObserver | null = null;
+      let scrollHandlerBound = false;
+
+      function updateGlobalScrollProgress() {
+        const bar = document.getElementById('global-scroll-progress');
+        if (!bar) return;
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        bar.style.width = `${pct.toFixed(1)}%`;
+      }
+
+      function initRevealAndProgress() {
+        if (revealObserver) {
+          revealObserver.disconnect();
+        }
+
+        const targets = document.querySelectorAll('.reveal, [data-reveal]');
+
+        // Immediately reveal items already within or above the viewport on load
+        targets.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 0.96) {
+            const delay = parseInt(el.getAttribute('data-reveal-delay') || '0', 10);
+            if (delay > 0) {
+              setTimeout(() => el.classList.add('is-revealed'), delay);
+            } else {
+              el.classList.add('is-revealed');
+            }
+          }
+        });
+
+        revealObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                const el = entry.target as HTMLElement;
+                const delay = parseInt(el.getAttribute('data-reveal-delay') || '0', 10);
+                setTimeout(() => {
+                  el.classList.add('is-revealed');
+                }, delay);
+                revealObserver?.unobserve(el);
+              }
+            });
+          },
+          { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+        );
+
+        targets.forEach((el) => {
+          if (!el.classList.contains('is-revealed')) {
+            revealObserver?.observe(el);
+          }
+        });
+
+        updateGlobalScrollProgress();
+      }
+
+      if (!scrollHandlerBound) {
+        window.addEventListener('scroll', updateGlobalScrollProgress, { passive: true });
+        scrollHandlerBound = true;
+      }
+
+      document.addEventListener('astro:page-load', initRevealAndProgress);
+    </script>
+  </body>
+</html>

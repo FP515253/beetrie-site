@@ -1,0 +1,219 @@
+backend:
+  name: git-gateway
+  repo: beetrie/beetrie.github.io
+  branch: main
+
+# Local backend enables live Markdown writes via `npx decap-server`
+local_backend: true
+
+# Media / Assets paths
+media_folder: "public/images/uploads"
+public_folder: "/images/uploads"
+
+publish_mode: simple
+
+collections:
+  - name: "blog"
+    label: "Community & Issue Blogs"
+    label_singular: "Community Article"
+    folder: "src/content/blog"
+    create: true
+    slug: "{{slug}}"
+    editor:
+      preview: true
+    summary: "{{title}} ({{module}}) - {{pubDate}}"
+    sortable_fields:
+      - "pubDate"
+      - "title"
+      - "module"
+    view_groups:
+      - label: "Oracle Module"
+        field: "module"
+    fields:
+      - { label: "Title", name: "title", widget: "string" }
+      - {
+          label: "SEO Description (Max 160 Characters)",
+          name: "description",
+          widget: "string",
+          hint: "Concise summary for search engines and AI context (strict limit: 160 chars)",
+          pattern: ['^.{1,160}$', "Description must not exceed 160 characters for SEO"]
+        }
+      - { label: "Publish Date", name: "pubDate", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false }
+      - {
+          label: "Oracle SCM Module",
+          name: "module",
+          widget: "select",
+          options: [
+            "Inventory",
+            "Order Management",
+            "Procurement",
+            "Manufacturing",
+            "OIC",
+            "Redwood UI"
+          ]
+        }
+      - { label: "Reading Time", name: "readTime", widget: "string", required: false, default: "6 min read" }
+      - { label: "Author", name: "author", widget: "string", required: false, default: "BeeTrie Technical Practice" }
+      - { label: "Tags", name: "tags", widget: "list", required: false }
+      - {
+          label: "FAQ Builder (FAQPage JSON-LD Schema)",
+          name: "faq",
+          widget: "list",
+          required: false,
+          summary: "{{fields.question}}",
+          fields: [
+            { label: "Question", name: "question", widget: "string" },
+            { label: "Answer", name: "answer", widget: "text" }
+          ]
+        }
+      - label: "Body Content (Markdown)"
+        name: "body"
+        widget: "markdown"
+        modes: ["raw", "rich_text"]
+        buttons:
+          - bold
+          - italic
+          - code
+          - link
+          - heading-one
+          - heading-two
+          - heading-three
+          - heading-four
+          - quote
+          - bulleted-list
+          - numbered-list
+
+  - name: "releases"
+    label: "Release Upgrade Series"
+    label_singular: "Release Article / Subnote"
+    folder: "src/content/releases"
+    create: true
+    slug: "{{slug}}"
+    editor:
+      preview: true
+    summary: "[{{releaseVersion}}] Part {{partNumber}}: {{title}} ({{actionRequired}})"
+    sortable_fields:
+      - "releaseVersion"
+      - "partNumber"
+      - "pubDate"
+      - "title"
+    view_groups:
+      - label: "Release Version (Release Note)"
+        field: "releaseVersion"
+      - label: "Oracle Module"
+        field: "module"
+      - label: "Action Required Badge"
+        field: "actionRequired"
+    view_filters:
+      - label: "26D Series"
+        field: "releaseVersion"
+        pattern: "26D"
+      - label: "Mandatory Actions"
+        field: "actionRequired"
+        pattern: "Mandatory Action"
+      - label: "Regression Risks"
+        field: "actionRequired"
+        pattern: "Regression Risk"
+    fields:
+      - { label: "Title", name: "title", widget: "string" }
+      - {
+          label: "Release Version",
+          name: "releaseVersion",
+          widget: "string",
+          hint: "e.g., 26D, 27A, 27B — you can create any number of articles under this release note",
+          default: "26D"
+        }
+      - {
+          label: "Parent Release Note Title",
+          name: "releaseNoteTitle",
+          widget: "string",
+          required: false,
+          hint: "e.g., Oracle Cloud SCM 26D Quarterly Upgrade"
+        }
+      - {
+          label: "Part Number (Article Sequence)",
+          name: "partNumber",
+          widget: "number",
+          value_type: "int",
+          min: 1,
+          hint: "Sequence number of this article or subnote in the series (unlimited)"
+        }
+      - {
+          label: "Action Required Badge",
+          name: "actionRequired",
+          widget: "select",
+          options: [
+            "Mandatory Action",
+            "Opt-In Feature",
+            "Regression Risk"
+          ]
+        }
+      - {
+          label: "Oracle SCM Module",
+          name: "module",
+          widget: "select",
+          options: [
+            "Inventory",
+            "Order Management",
+            "Procurement",
+            "Manufacturing",
+            "OIC",
+            "Redwood UI"
+          ]
+        }
+      - {
+          label: "SEO Description (Max 160 Characters)",
+          name: "description",
+          widget: "string",
+          hint: "Concise summary for search engines and AI context (strict limit: 160 chars)",
+          pattern: ['^.{1,160}$', "Description must not exceed 160 characters for SEO"]
+        }
+      - { label: "Publish Date", name: "pubDate", widget: "datetime", date_format: "YYYY-MM-DD", time_format: false }
+      - {
+          label: "Release Subnotes & Key Feature Impacts",
+          name: "releaseSubnotes",
+          widget: "list",
+          required: false,
+          summary: "{{fields.feature}} - {{fields.actionRequired}}",
+          fields: [
+            { label: "Impacted Feature / Screen", name: "feature", widget: "string" },
+            { label: "Technical Impact & Behavior Change", name: "impact", widget: "text" },
+            {
+              label: "Action Type",
+              name: "actionRequired",
+              widget: "select",
+              required: false,
+              options: ["Mandatory Action", "Opt-In Feature", "Regression Risk"]
+            }
+          ]
+        }
+      - { label: "Reading Time", name: "readTime", widget: "string", required: false, default: "7 min read" }
+      - { label: "Author", name: "author", widget: "string", required: false, default: "BeeTrie Technical Practice" }
+      - { label: "Tags", name: "tags", widget: "list", required: false }
+      - {
+          label: "FAQ Builder (FAQPage JSON-LD Schema)",
+          name: "faq",
+          widget: "list",
+          required: false,
+          summary: "{{fields.question}}",
+          fields: [
+            { label: "Question", name: "question", widget: "string" },
+            { label: "Answer", name: "answer", widget: "text" }
+          ]
+        }
+      - label: "Body Content (Markdown)"
+        name: "body"
+        widget: "markdown"
+        modes: ["raw", "rich_text"]
+        buttons:
+          - bold
+          - italic
+          - code
+          - link
+          - heading-one
+          - heading-two
+          - heading-three
+          - heading-four
+          - quote
+          - bulleted-list
+          - numbered-list

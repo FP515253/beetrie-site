@@ -1,0 +1,417 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import type { CollectionEntry } from 'astro:content';
+import { getSortedReleases, getSeriesTotalParts, getActionBadgeStyle } from '../utils/releases';
+
+interface Props {
+  post: CollectionEntry<'blog'> | CollectionEntry<'releases'>;
+}
+
+const { post } = Astro.props;
+const data = post.data as any;
+const isRelease = post.collection === 'releases';
+
+const siteUrl = Astro.site || 'https://beetrie.com';
+const postPath = isRelease ? `/releases/${post.slug}/` : `/blog/${post.slug}/`;
+const canonicalUrl = new URL(postPath, siteUrl).href;
+
+// Compute Previous & Next Part and dynamic total parts within the same release series
+let prevPart: CollectionEntry<'releases'> | null = null;
+let nextPart: CollectionEntry<'releases'> | null = null;
+let seriesTotalParts = 1;
+
+if (isRelease) {
+  const allReleases = await getSortedReleases();
+  seriesTotalParts = getSeriesTotalParts(allReleases, data.releaseVersion);
+  const seriesParts = allReleases.filter((r) => r.data.releaseVersion === data.releaseVersion);
+  const currentIdx = seriesParts.findIndex((r) => r.slug === post.slug);
+  if (currentIdx > 0) prevPart = seriesParts[currentIdx - 1];
+  if (currentIdx >= 0 && currentIdx < seriesParts.length - 1) nextPart = seriesParts[currentIdx + 1];
+}
+
+const badgeStyle = isRelease ? getActionBadgeStyle(data.actionRequired) : null;
+
+// Formatted display date
+const formattedDate = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'short',
+  day: 'numeric',
+}).format(data.pubDate);
+
+// TechArticle JSON-LD Schema
+const techArticleSchema: any = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: data.title,
+  description: data.description,
+  datePublished: data.pubDate.toISOString(),
+  dateModified: data.pubDate.toISOString(),
+  articleSection: data.module,
+  keywords: data.tags ? data.tags.join(', ') : data.module,
+  inLanguage: 'en-US',
+  author: {
+    '@type': 'Organization',
+    name: data.author || 'BeeTrie Technical Practice',
+    url: 'https://beetrie.com',
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: 'BeeTrie',
+    url: 'https://beetrie.com',
+    logo: {
+      '@type': 'ImageObject',
+      url: 'https://beetrie.com/favicon.svg',
+    },
+  },
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': canonicalUrl,
+  },
+  about: [
+    {
+      '@type': 'Thing',
+      name: 'Oracle Cloud Supply Chain Management',
+    },
+    {
+      '@type': 'Thing',
+      name: data.module,
+    },
+    ...(isRelease ? [{
+      '@type': 'Thing',
+      name: `Oracle Cloud SCM ${data.releaseVersion} Release Upgrade`,
+    }] : []),
+  ],
+};
+
+// FAQPage JSON-LD Schema (when FAQ items exist)
+const faqSchema = data.faq && data.faq.length > 0 ? {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: data.faq.map((item: { question: string; answer: string }) => ({
+    '@type': 'Question',
+    name: item.question,
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: item.answer,
+    },
+  })),
+} : null;
+
+// Markdown & Citation text payloads for copy buttons
+const markdownSnippet = `### [${data.title}](${canonicalUrl})
+> ${data.description}
+
+*Source: BeeTrie Oracle Cloud SCM Advisory (${data.module})*`;
+
+const bibtexSnippet = `@article{beetrie_${post.slug},
+  title={${data.title}},
+  author={${data.author || 'BeeTrie Technical Practice'}},
+  journal={BeeTrie Oracle Cloud SCM Technical Advisory},
+  year={${data.pubDate.getFullYear()}},
+  url={${canonicalUrl}}
+}`;
+---
+
+<BaseLayout
+  title={`${data.title} | BeeTrie`}
+  description={data.description}
+  canonicalUrl={canonicalUrl}
+  ogType="article"
+>
+  <Fragment slot="head">
+    <script type="application/ld+json" set:html={JSON.stringify(techArticleSchema)} />
+    {faqSchema && (
+      <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
+    )}
+  </Fragment>
+
+  <Header currentPath={isRelease ? "/releases" : "/blog"} />
+
+  <main class="flex-grow pt-24 pb-20">
+    <article class="max-w-3xl mx-auto px-4 sm:px-6">
+      
+      <!-- Breadcrumb Navigation -->
+      <nav class="flex items-center text-xs font-mono text-slate-500 mb-8 space-x-2">
+        <a href="/" class="hover:text-slate-900 transition-colors">Home</a>
+        <span class="text-slate-300">/</span>
+        {isRelease ? (
+          <>
+            <a href="/releases" class="hover:text-slate-900 transition-colors">Release Roadmaps</a>
+            <span class="text-slate-300">/</span>
+            <span class="text-amber-700 font-semibold">{data.releaseVersion} Series</span>
+          </>
+        ) : (
+          <>
+            <a href="/blog" class="hover:text-slate-900 transition-colors">Articles</a>
+            <span class="text-slate-300">/</span>
+            <span class="text-slate-700 truncate max-w-xs">{data.module}</span>
+          </>
+        )}
+      </nav>
+
+      <!-- Post Header -->
+      <header class="pb-8 mb-8 border-b border-slate-200">
+        <!-- Badges row -->
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-slate-100 text-slate-800 border border-slate-200">
+            {data.module}
+          </span>
+
+          {isRelease && badgeStyle && (
+            <>
+              <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                Release {data.releaseVersion} · Part {data.partNumber} of {seriesTotalParts}
+              </span>
+
+              <span class={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-semibold border ${badgeStyle.classes}`}>
+                {badgeStyle.fullLabel}
+              </span>
+            </>
+          )}
+
+          <span class="text-[11px] font-mono text-slate-400 ml-auto flex items-center">
+            <time datetime={data.pubDate.toISOString()}>{formattedDate}</time>
+            {data.readTime && (
+              <>
+                <span class="mx-1.5 text-slate-300">•</span>
+                <span>{data.readTime}</span>
+              </>
+            )}
+          </span>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-slate-900 mb-4 leading-tight">
+          {data.title}
+        </h1>
+
+        <p class="text-sm sm:text-base text-slate-600 leading-relaxed font-normal mb-6">
+          {data.description}
+        </p>
+
+        <!-- Technical Reader Action Bar: Copy Markdown & Cite Article -->
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 -mx-4 px-4 py-3 sm:mx-0 sm:px-4 sm:rounded-lg border border-slate-200/70">
+          <div class="text-[11px] font-mono text-slate-500 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+            </svg>
+            <span>Technical Reader Tools:</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Copy Markdown Button -->
+            <button
+              id="copy-markdown-btn"
+              type="button"
+              data-snippet={markdownSnippet}
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-mono transition-colors shadow-2xs cursor-pointer"
+              title="Copy formatted Markdown summary & link"
+            >
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+              </svg>
+              <span id="copy-markdown-label">Copy Markdown</span>
+            </button>
+
+            <!-- Cite Article Button -->
+            <button
+              id="cite-article-btn"
+              type="button"
+              data-bibtex={bibtexSnippet}
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-mono transition-colors shadow-2xs cursor-pointer"
+              title="Copy BibTeX Citation format"
+            >
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span id="cite-article-label">Cite Article</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Release Subnotes & Impacted Features Summary (when present) -->
+      {data.releaseSubnotes && data.releaseSubnotes.length > 0 && (
+        <div class="mb-10 p-5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-slate-800">
+              Release Subnotes & Key Feature Impacts
+            </h3>
+          </div>
+          <div class="space-y-2.5">
+            {data.releaseSubnotes.map((subnote: any) => (
+              <div class="p-3 rounded-lg bg-white border border-slate-200/90 shadow-2xs">
+                <div class="flex items-start justify-between gap-3 mb-1">
+                  <span class="font-bold text-xs text-slate-900">{subnote.feature}</span>
+                  {subnote.actionRequired && (
+                    <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                      {subnote.actionRequired}
+                    </span>
+                  )}
+                </div>
+                <p class="text-xs text-slate-600 leading-normal">{subnote.impact}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <!-- Post Body -->
+      <div class="prose-studio">
+        <slot />
+      </div>
+
+      <!-- Previous / Next Part Navigation for Release Upgrade Series -->
+      {isRelease && (prevPart || nextPart) && (
+        <nav class="mt-12 pt-8 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4" aria-label="Series navigation">
+          {prevPart ? (
+            <a
+              href={`/releases/${prevPart.slug}`}
+              class="p-4 rounded-xl bg-white border border-slate-200 hover:border-amber-400 hover:shadow-sm transition-all group flex flex-col justify-between"
+            >
+              <span class="text-[10px] font-mono text-slate-400 mb-1 flex items-center gap-1">
+                <span>←</span> Previous Part · Part {prevPart.data.partNumber}
+              </span>
+              <span class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-amber-700 transition-colors line-clamp-1">
+                {prevPart.data.title}
+              </span>
+            </a>
+          ) : <div class="hidden sm:block" />}
+
+          {nextPart && (
+            <a
+              href={`/releases/${nextPart.slug}`}
+              class="p-4 rounded-xl bg-white border border-slate-200 hover:border-amber-400 hover:shadow-sm transition-all group flex flex-col justify-between sm:text-right"
+            >
+              <span class="text-[10px] font-mono text-amber-700 font-semibold mb-1 flex items-center sm:justify-end gap-1">
+                Next Part · Part {nextPart.data.partNumber} <span>→</span>
+              </span>
+              <span class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-amber-700 transition-colors line-clamp-1">
+                {nextPart.data.title}
+              </span>
+            </a>
+          )}
+        </nav>
+      )}
+
+      <!-- Interactive FAQ Accordion (Rendered when FAQ items exist) -->
+      {data.faq && data.faq.length > 0 && (
+        <section class="mt-12 pt-8 border-t border-slate-200">
+          <div class="flex items-center gap-2 mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-600"></span>
+            <h3 class="text-base font-bold text-slate-900 tracking-tight">
+              Frequently Asked Questions (FAQ)
+            </h3>
+          </div>
+          <div class="space-y-3">
+            {data.faq.map((item: { question: string; answer: string }) => (
+              <details class="group rounded-lg border border-slate-200 bg-white p-4 open:shadow-xs open:border-amber-300/70 transition-all duration-150">
+                <summary class="flex items-center justify-between font-medium text-slate-900 text-sm cursor-pointer list-none select-none">
+                  <span class="pr-4">{item.question}</span>
+                  <span class="text-slate-400 group-open:rotate-180 group-open:text-amber-600 transition-transform duration-200 shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </span>
+                </summary>
+                <div class="pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 mt-3 font-normal">
+                  {item.answer}
+                </div>
+              </details>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Compact Consultation Callout Box -->
+      <div class="mt-12 p-6 sm:p-7 rounded-xl bg-white border border-[#E5E7EB] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+        <div class="space-y-1 max-w-lg">
+          <div class="text-[10px] font-mono font-semibold uppercase text-amber-600 tracking-wider">
+            Technical Engineering Studio
+          </div>
+          <h3 class="text-base font-bold text-slate-900">
+            {isRelease ? `Preparing for Oracle Cloud SCM ${data.releaseVersion}?` : 'Facing complex Oracle SCM bottlenecks?'}
+          </h3>
+          <p class="text-xs text-slate-600">
+            {isRelease
+              ? 'Schedule a 15-minute technical audit for regression testing, privilege gaps, and VBS rules.'
+              : 'Discuss your stuck orders, custom OIC feeds, or release audits directly with a senior engineer.'}
+          </p>
+        </div>
+        <a
+          href="/#contact"
+          class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-xs font-semibold tracking-tight bg-slate-900 hover:bg-slate-800 text-white transition-all shadow-sm shrink-0"
+        >
+          Book 15-Min Call →
+        </a>
+      </div>
+
+      <!-- Navigation back -->
+      <div class="mt-8 flex justify-between items-center text-xs font-mono">
+        <a href={isRelease ? "/releases" : "/blog"} class="text-slate-900 hover:text-amber-600 flex items-center gap-1.5 font-medium">
+          <span>←</span> Back to {isRelease ? 'Release Series' : 'All Articles'}
+        </a>
+        <a href="/#offerings" class="text-slate-500 hover:text-slate-900">
+          View Offerings →
+        </a>
+      </div>
+
+    </article>
+  </main>
+
+  <Footer />
+</BaseLayout>
+
+<script>
+  function initArticleTools() {
+    const copyMdBtn = document.getElementById('copy-markdown-btn');
+    const copyMdLabel = document.getElementById('copy-markdown-label');
+
+    if (copyMdBtn && copyMdLabel) {
+      copyMdBtn.onclick = async () => {
+        const snippet = copyMdBtn.getAttribute('data-snippet') || '';
+        try {
+          await navigator.clipboard.writeText(snippet);
+          copyMdLabel.textContent = '✓ Copied!';
+          copyMdBtn.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-700');
+          setTimeout(() => {
+            copyMdLabel.textContent = 'Copy Markdown';
+            copyMdBtn.classList.remove('bg-emerald-50', 'border-emerald-300', 'text-emerald-700');
+          }, 2000);
+        } catch {
+          copyMdLabel.textContent = 'Copy failed';
+          setTimeout(() => {
+            copyMdLabel.textContent = 'Copy Markdown';
+          }, 2000);
+        }
+      };
+    }
+
+    const citeBtn = document.getElementById('cite-article-btn');
+    const citeLabel = document.getElementById('cite-article-label');
+
+    if (citeBtn && citeLabel) {
+      citeBtn.onclick = async () => {
+        const bibtex = citeBtn.getAttribute('data-bibtex') || '';
+        try {
+          await navigator.clipboard.writeText(bibtex);
+          citeLabel.textContent = '✓ BibTeX Copied!';
+          citeBtn.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-800');
+          setTimeout(() => {
+            citeLabel.textContent = 'Cite Article';
+            citeBtn.classList.remove('bg-amber-50', 'border-amber-300', 'text-amber-800');
+          }, 2000);
+        } catch {
+          citeLabel.textContent = 'Copy failed';
+          setTimeout(() => {
+            citeLabel.textContent = 'Cite Article';
+          }, 2000);
+        }
+      };
+    }
+  }
+
+  document.addEventListener('astro:page-load', initArticleTools);
+</script>

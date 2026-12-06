@@ -1,0 +1,243 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #FAFAFA;
+    color: #0F172A;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  ::selection {
+    background-color: #FEF3C7;
+    color: #92400E;
+  }
+}
+
+/* Light mode custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Staggered Scroll Reveal Classes */
+.reveal, [data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal.is-revealed, [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Hero Staggered Entrance */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-stagger {
+  animation: heroFadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Smooth Tab Panel & Filter Card Entrance */
+@keyframes panelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.tab-panel-animate {
+  animation: panelEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.card-enter {
+  animation: panelEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Subtle Section Divider with Radial Dot-Grid Fade & Center Hairline */
+.section-dot-divider {
+  position: relative;
+  width: 100%;
+  height: 1.5rem;
+  overflow: hidden;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.section-dot-divider::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, #CBD5E1 1px, transparent 1px);
+  background-size: 16px 16px;
+  mask-image: radial-gradient(ellipse 55% 85% at 50% 50%, #000 25%, transparent 100%);
+  opacity: 0.75;
+}
+.section-dot-divider::after {
+  content: '';
+  position: relative;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #FFFFFF;
+  border: 1.5px solid #D97706;
+  box-shadow: 0 0 0 4px rgba(250, 250, 250, 0.9);
+  opacity: 0.7;
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal, [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-stagger,
+  .tab-panel-animate,
+  .card-enter {
+    animation: none;
+  }
+}
+
+/* Prose for Blog & Release Articles in Light Studio Mode */
+.prose-studio {
+  color: #334155;
+  line-height: 1.75;
+  font-size: 1.05rem;
+}
+
+.prose-studio h2 {
+  color: #0F172A;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 2.25rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.prose-studio h3 {
+  color: #0F172A;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-top: 1.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.prose-studio p {
+  margin-bottom: 1.25rem;
+}
+
+.prose-studio ul, .prose-studio ol {
+  margin-top: 0.75rem;
+  margin-bottom: 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.prose-studio ul {
+  list-style-type: disc;
+}
+
+.prose-studio ol {
+  list-style-type: decimal;
+}
+
+.prose-studio li {
+  margin-bottom: 0.4rem;
+}
+
+.prose-studio pre {
+  background-color: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid #1E293B;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.prose-studio code:not(pre code) {
+  background-color: #F1F5F9;
+  border: 1px solid #E2E8F0;
+  color: #B45309;
+  padding: 0.15rem 0.35rem;
+  border-radius: 0.35rem;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.85em;
+}
+
+.prose-studio table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+  font-size: 0.875rem;
+}
+
+.prose-studio th {
+  background-color: #F8FAFC;
+  color: #0F172A;
+  font-weight: 600;
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border: 1px solid #E2E8F0;
+}
+
+.prose-studio td {
+  padding: 0.75rem 1rem;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+}
+
+.prose-studio blockquote {
+  border-left: 3px solid #D97706;
+  padding-left: 1rem;
+  color: #475569;
+  font-style: italic;
+  margin: 1.5rem 0;
+}
