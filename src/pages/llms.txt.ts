@@ -3,7 +3,7 @@ import type { APIRoute } from 'astro';
 import { getSortedReleases, getReleaseVersions, getSeriesTotalParts } from '../utils/releases';
 
 export const GET: APIRoute = async ({ site }) => {
-  const baseUrl = site ? site.toString().replace(/\/$/, '') : 'https://beetrie.com';
+  const baseUrl = site ? site.toString().replace(/\/$/, '') : 'https://beetrie.netlify.app';
 
   const blogPosts = await getCollection('blog');
   const releasePosts = await getSortedReleases();

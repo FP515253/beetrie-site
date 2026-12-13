@@ -266,38 +266,76 @@
       `;
       CMS.registerPreviewStyle(previewStyles, { raw: true });
 
+      // Defensive helpers for Decap CMS preview templates
+      // Note: Decap's widgetsFor('list') returns an Immutable List containing [undefined]
+      // when a list field (like faq or releaseSubnotes) has 0 items on a new article.
+      function toValidWidgets(widgets) {
+        if (!widgets) return [];
+        var arr = typeof widgets.toArray === 'function'
+          ? widgets.toArray()
+          : (Array.isArray(widgets) ? widgets : []);
+        return arr.filter(function(item) {
+          return item && typeof item.getIn === 'function';
+        });
+      }
+
+      function formatPreviewDate(date) {
+        if (!date) return 'Draft';
+        try {
+          var d = new Date(date);
+          return isNaN(d.getTime()) ? 'Draft' : d.toLocaleDateString();
+        } catch (e) {
+          return 'Draft';
+        }
+      }
+
+      function renderFaqSection(faqWidgets) {
+        var faqItems = toValidWidgets(faqWidgets);
+        if (faqItems.length === 0) return null;
+        return h('div', { className: 'faq-section' },
+          h('h3', null, 'Frequently Asked Questions (FAQ)'),
+          faqItems.map(function(faq, index) {
+            return h('div', { key: index, className: 'faq-item' },
+              h('div', { className: 'faq-q' }, 'Q: ' + String(faq.getIn(['data', 'question']) || '')),
+              h('div', { className: 'faq-a' }, String(faq.getIn(['data', 'answer']) || ''))
+            );
+          })
+        );
+      }
+
       // Community Blog Live Preview Template
       var BlogPreview = createClass({
         render: function() {
-          var entry = this.props.entry;
-          var title = entry.getIn(['data', 'title']) || 'Untitled Article';
-          var desc = entry.getIn(['data', 'description']) || '';
-          var module = entry.getIn(['data', 'module']) || 'SCM';
-          var readTime = entry.getIn(['data', 'readTime']) || '6 min read';
-          var date = entry.getIn(['data', 'pubDate']);
-          var dateStr = date ? new Date(date).toLocaleDateString() : 'Draft';
-          var faqs = this.props.widgetsFor('faq');
+          try {
+            var entry = this.props.entry;
+            if (!entry || typeof entry.getIn !== 'function') {
+              return h('div', { className: 'preview-container' },
+                h('p', { className: 'preview-desc' }, 'Initializing preview...')
+              );
+            }
+            var title = String(entry.getIn(['data', 'title']) || 'Untitled Article');
+            var desc = String(entry.getIn(['data', 'description']) || '');
+            var module = String(entry.getIn(['data', 'module']) || 'SCM');
+            var readTime = String(entry.getIn(['data', 'readTime']) || '6 min read');
+            var dateStr = formatPreviewDate(entry.getIn(['data', 'pubDate']));
 
-          return h('div', { className: 'preview-container' },
-            h('div', { className: 'badge-row' },
-              h('span', { className: 'badge' }, module),
-              h('span', { className: 'badge' }, readTime),
-              h('span', { className: 'badge' }, dateStr)
-            ),
-            h('h1', { className: 'preview-title' }, title),
-            h('p', { className: 'preview-desc' }, desc),
-            desc.length > 160 ? h('div', { className: 'seo-warning' }, '⚠️ Description is ' + desc.length + ' chars (exceeds recommended 160 chars SEO limit)') : null,
-            h('div', { className: 'markdown-body' }, this.props.widgetFor('body')),
-            faqs && faqs.size > 0 ? h('div', { className: 'faq-section' },
-              h('h3', null, 'Frequently Asked Questions (FAQ)'),
-              faqs.map(function(faq, index) {
-                return h('div', { key: index, className: 'faq-item' },
-                  h('div', { className: 'faq-q' }, 'Q: ' + (faq.getIn(['data', 'question']) || '')),
-                  h('div', { className: 'faq-a' }, faq.getIn(['data', 'answer']) || '')
-                );
-              })
-            ) : null
-          );
+            return h('div', { className: 'preview-container' },
+              h('div', { className: 'badge-row' },
+                h('span', { className: 'badge' }, module),
+                h('span', { className: 'badge' }, readTime),
+                h('span', { className: 'badge' }, dateStr)
+              ),
+              h('h1', { className: 'preview-title' }, title),
+              h('p', { className: 'preview-desc' }, desc),
+              desc.length > 160 ? h('div', { className: 'seo-warning' }, '⚠️ Description is ' + desc.length + ' chars (exceeds recommended 160 chars SEO limit)') : null,
+              h('div', { className: 'markdown-body' }, this.props.widgetFor('body')),
+              renderFaqSection(this.props.widgetsFor('faq'))
+            );
+          } catch (err) {
+            return h('div', { className: 'preview-container' },
+              h('p', { className: 'preview-desc' }, 'Preview updating... Continue editing fields on the left.')
+            );
+          }
         }
       });
       CMS.registerPreviewTemplate('blog', BlogPreview);
@@ -305,56 +343,58 @@
       // Release Upgrade Series Live Preview Template
       var ReleasePreview = createClass({
         render: function() {
-          var entry = this.props.entry;
-          var title = entry.getIn(['data', 'title']) || 'Untitled Release Article';
-          var desc = entry.getIn(['data', 'description']) || '';
-          var version = entry.getIn(['data', 'releaseVersion']) || '26D';
-          var partNumber = entry.getIn(['data', 'partNumber']) || 1;
-          var totalParts = entry.getIn(['data', 'totalParts']);
-          var action = entry.getIn(['data', 'actionRequired']) || 'Mandatory Action';
-          var module = entry.getIn(['data', 'module']) || 'Inventory';
-          var readTime = entry.getIn(['data', 'readTime']) || '7 min read';
-          var subnotes = this.props.widgetsFor('releaseSubnotes');
-          var faqs = this.props.widgetsFor('faq');
+          try {
+            var entry = this.props.entry;
+            if (!entry || typeof entry.getIn !== 'function') {
+              return h('div', { className: 'preview-container' },
+                h('p', { className: 'preview-desc' }, 'Initializing preview...')
+              );
+            }
+            var title = String(entry.getIn(['data', 'title']) || 'Untitled Release Article');
+            var desc = String(entry.getIn(['data', 'description']) || '');
+            var version = String(entry.getIn(['data', 'releaseVersion']) || '26D');
+            var partNumber = entry.getIn(['data', 'partNumber']) || 1;
+            var totalParts = entry.getIn(['data', 'totalParts']);
+            var action = String(entry.getIn(['data', 'actionRequired']) || 'Mandatory Action');
+            var module = String(entry.getIn(['data', 'module']) || 'Inventory');
+            var readTime = String(entry.getIn(['data', 'readTime']) || '7 min read');
+            var subnoteItems = toValidWidgets(this.props.widgetsFor('releaseSubnotes'));
 
-          var actionBadgeClass = 'badge';
-          if (action === 'Mandatory Action') actionBadgeClass += ' badge-mandatory';
-          else if (action === 'Regression Risk') actionBadgeClass += ' badge-risk';
-          else if (action === 'Opt-In Feature') actionBadgeClass += ' badge-optin';
+            var actionBadgeClass = 'badge';
+            if (action === 'Mandatory Action') actionBadgeClass += ' badge-mandatory';
+            else if (action === 'Regression Risk') actionBadgeClass += ' badge-risk';
+            else if (action === 'Opt-In Feature') actionBadgeClass += ' badge-optin';
 
-          return h('div', { className: 'preview-container' },
-            h('div', { className: 'badge-row' },
-              h('span', { className: 'badge badge-release' }, 'Release ' + version + ' · Part ' + partNumber + (totalParts ? ' of ' + totalParts : '')),
-              h('span', { className: actionBadgeClass }, action),
-              h('span', { className: 'badge' }, module),
-              h('span', { className: 'badge' }, readTime)
-            ),
-            h('h1', { className: 'preview-title' }, title),
-            h('p', { className: 'preview-desc' }, desc),
-            desc.length > 160 ? h('div', { className: 'seo-warning' }, '⚠️ Description is ' + desc.length + ' chars (exceeds recommended 160 chars SEO limit)') : null,
-            subnotes && subnotes.size > 0 ? h('div', { className: 'subnotes-section' },
-              h('div', { className: 'subnotes-title' }, 'Release Subnotes & Key Feature Impacts:'),
-              subnotes.map(function(sub, index) {
-                return h('div', { key: index, className: 'subnote-card' },
-                  h('div', { className: 'subnote-header' },
-                    h('span', null, sub.getIn(['data', 'feature']) || 'Feature'),
-                    h('span', { className: 'badge' }, sub.getIn(['data', 'actionRequired']) || '')
-                  ),
-                  h('div', { className: 'subnote-desc' }, sub.getIn(['data', 'impact']) || '')
-                );
-              })
-            ) : null,
-            h('div', { className: 'markdown-body' }, this.props.widgetFor('body')),
-            faqs && faqs.size > 0 ? h('div', { className: 'faq-section' },
-              h('h3', null, 'Frequently Asked Questions (FAQ)'),
-              faqs.map(function(faq, index) {
-                return h('div', { key: index, className: 'faq-item' },
-                  h('div', { className: 'faq-q' }, 'Q: ' + (faq.getIn(['data', 'question']) || '')),
-                  h('div', { className: 'faq-a' }, faq.getIn(['data', 'answer']) || '')
-                );
-              })
-            ) : null
-          );
+            return h('div', { className: 'preview-container' },
+              h('div', { className: 'badge-row' },
+                h('span', { className: 'badge badge-release' }, 'Release ' + version + ' · Part ' + partNumber + (totalParts ? ' of ' + totalParts : '')),
+                h('span', { className: actionBadgeClass }, action),
+                h('span', { className: 'badge' }, module),
+                h('span', { className: 'badge' }, readTime)
+              ),
+              h('h1', { className: 'preview-title' }, title),
+              h('p', { className: 'preview-desc' }, desc),
+              desc.length > 160 ? h('div', { className: 'seo-warning' }, '⚠️ Description is ' + desc.length + ' chars (exceeds recommended 160 chars SEO limit)') : null,
+              subnoteItems.length > 0 ? h('div', { className: 'subnotes-section' },
+                h('div', { className: 'subnotes-title' }, 'Release Subnotes & Key Feature Impacts:'),
+                subnoteItems.map(function(sub, index) {
+                  return h('div', { key: index, className: 'subnote-card' },
+                    h('div', { className: 'subnote-header' },
+                      h('span', null, String(sub.getIn(['data', 'feature']) || 'Feature')),
+                      h('span', { className: 'badge' }, String(sub.getIn(['data', 'actionRequired']) || ''))
+                    ),
+                    h('div', { className: 'subnote-desc' }, String(sub.getIn(['data', 'impact']) || ''))
+                  );
+                })
+              ) : null,
+              h('div', { className: 'markdown-body' }, this.props.widgetFor('body')),
+              renderFaqSection(this.props.widgetsFor('faq'))
+            );
+          } catch (err) {
+            return h('div', { className: 'preview-container' },
+              h('p', { className: 'preview-desc' }, 'Preview updating... Continue editing fields on the left.')
+            );
+          }
         }
       });
       CMS.registerPreviewTemplate('releases', ReleasePreview);

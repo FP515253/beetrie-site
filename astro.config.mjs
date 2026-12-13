@@ -3,7 +3,7 @@ import tailwind from '@astrojs/tailwind';
 
 // https://astro.build/config
 export default defineConfig({
-  site: 'https://beetrie.com',
+  site: 'https://beetrie.netlify.app',
   integrations: [
     tailwind({
       applyBaseStyles: true,

@@ -27,7 +27,7 @@ export async function GET(context: APIContext) {
     title: 'BeeTrie | Oracle Cloud SCM Technical Advisory',
     description:
       'Technical insights, release readiness guides, and deep-dive troubleshooting for Oracle Cloud SCM, OIC, and BI Publisher.',
-    site: context.site || 'https://beetrie.com',
+    site: context.site || 'https://beetrie.netlify.app',
     items: allItems,
     customData: `<language>en-us</language>`,
   });

@@ -13,7 +13,7 @@ const { post } = Astro.props;
 const data = post.data as any;
 const isRelease = post.collection === 'releases';
 
-const siteUrl = Astro.site || 'https://beetrie.com';
+const siteUrl = Astro.site || 'https://beetrie.netlify.app';
 const postPath = isRelease ? `/releases/${post.slug}/` : `/blog/${post.slug}/`;
 const canonicalUrl = new URL(postPath, siteUrl).href;
 
@@ -54,15 +54,15 @@ const techArticleSchema: any = {
   author: {
     '@type': 'Organization',
     name: data.author || 'BeeTrie Technical Practice',
-    url: 'https://beetrie.com',
+    url: 'https://beetrie.netlify.app',
   },
   publisher: {
     '@type': 'Organization',
     name: 'BeeTrie',
-    url: 'https://beetrie.com',
+    url: 'https://beetrie.netlify.app',
     logo: {
       '@type': 'ImageObject',
-      url: 'https://beetrie.com/favicon.svg',
+      url: 'https://beetrie.netlify.app/favicon.svg',
     },
   },
   mainEntityOfPage: {
