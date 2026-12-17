@@ -146,7 +146,7 @@ const topics = [
           id="contact-error-banner"
           class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs"
         >
-          Unable to submit directly right now. Please email us at <a href="mailto:beetrie.consulting@gmail.com" class="font-semibold underline">beetrie.consulting@gmail.com</a>.
+          Unable to submit directly right now. Please email us at <a href="mailto:beetrie.solutions@gmail.com" class="font-semibold underline">beetrie.solutions@gmail.com</a>.
         </div>
 
         <!-- Primary Action Row: Submit Button + One-Click Copy Email Button Side-by-Side -->
@@ -165,7 +165,7 @@ const topics = [
           <button
             id="copy-direct-email-btn"
             type="button"
-            title="Copy beetrie.consulting@gmail.com to clipboard"
+            title="Copy beetrie.solutions@gmail.com to clipboard"
             class="sm:w-auto inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-amber-50 hover:bg-amber-100/90 text-amber-950 border border-amber-300/90 font-mono font-semibold text-xs transition-all shadow-2xs hover:-translate-y-0.5 cursor-pointer shrink-0"
           >
             <svg class="w-3.5 h-3.5 text-amber-700 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -184,10 +184,10 @@ const topics = [
           <span>
             Direct email:
             <a
-              href="mailto:beetrie.consulting@gmail.com"
+              href="mailto:beetrie.solutions@gmail.com"
               class="text-amber-800 hover:text-amber-600 font-semibold underline decoration-amber-400/70 underline-offset-2 ml-1"
             >
-              beetrie.consulting@gmail.com
+              beetrie.solutions@gmail.com
             </a>
           </span>
         </div>
@@ -243,7 +243,7 @@ const topics = [
     if (copyEmailBtn && copyEmailLabel) {
       copyEmailBtn.onclick = async () => {
         try {
-          await navigator.clipboard.writeText('beetrie.consulting@gmail.com');
+          await navigator.clipboard.writeText('beetrie.solutions@gmail.com');
           copyEmailLabel.textContent = '✓ Copied!';
           copyEmailBtn.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-800');
           setTimeout(() => {

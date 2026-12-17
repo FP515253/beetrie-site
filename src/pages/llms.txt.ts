@@ -32,7 +32,7 @@ export const GET: APIRoute = async ({ site }) => {
 - Name: BeeTrie
 - Specialization: Oracle Cloud SCM, OIC Gen 3, FBDI Automated Feeds, BI Publisher, Customised SCM Software & Portals, DOO Order Orchestration, Redwood UI, VBS Business Rules
 - Website: ${baseUrl}
-- Contact: beetrie.consulting@gmail.com
+- Contact: beetrie.solutions@gmail.com
 - Response SLA: Under 4 business hours for active production emergencies
 
 ---
