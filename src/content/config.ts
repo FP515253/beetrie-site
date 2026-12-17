@@ -7,6 +7,8 @@ const modulesEnum = z.enum([
   'Manufacturing',
   'OIC',
   'Redwood UI',
+  'Supply Chain Orchestration',
+  'Supply Planning',
 ]);
 
 const faqSchema = z

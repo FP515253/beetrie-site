@@ -9,6 +9,12 @@ import {
   getSeriesTotalParts,
   getActionBadgeStyle,
 } from '../../utils/releases';
+import {
+  formatDisplayDate,
+  estimateReadTime,
+  parseReadTimeMinutes,
+  getTopTags,
+} from '../../utils/articles';
 
 const blogPosts = await getCollection('blog');
 const sortedReleases = await getSortedReleases();
@@ -20,7 +26,16 @@ const sortedBlogs = blogPosts.sort(
   (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
 );
 
-const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
+// Compute module counts dynamically
+const moduleCounts = new Map<string, number>();
+for (const post of sortedBlogs) {
+  moduleCounts.set(post.data.module, (moduleCounts.get(post.data.module) || 0) + 1);
+}
+const blogModules = Array.from(moduleCounts.entries())
+  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+  .map(([mod, count]) => ({ mod, count }));
+
+const topTags = getTopTags(sortedBlogs, 10);
 ---
 
 <BaseLayout
@@ -31,30 +46,52 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
 
   <main class="flex-grow pt-24 pb-20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      
       <!-- Breadcrumb -->
-      <nav class="flex items-center text-xs font-mono text-slate-500 mb-8 space-x-2">
-        <a href="/" class="hover:text-slate-900 transition-colors">Home</a>
+      <nav class="flex items-center text-xs font-mono text-slate-500 mb-7 space-x-2" aria-label="Breadcrumb">
+        <a href="/" class="hover:text-slate-900 hover:underline underline-offset-2 transition-colors">Home</a>
         <span class="text-slate-300">/</span>
-        <span class="text-slate-700 font-semibold">Blog & Articles</span>
+        <span class="text-slate-700 font-semibold">Blog &amp; Articles</span>
       </nav>
 
       <!-- Page Header -->
-      <div class="max-w-xl mb-10">
-        <div class="text-[11px] font-mono font-semibold uppercase text-amber-600 tracking-wider mb-2">
-          Knowledge Base
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 text-[11px] font-mono font-semibold uppercase text-amber-600 tracking-wider mb-2">
+            <span>Knowledge Base</span>
+            <span class="text-slate-300">•</span>
+            <span>{sortedBlogs.length} Engineering Playbooks</span>
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mb-2">
+            Oracle SCM Engineering Articles
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-600 leading-normal">
+            Field-tested SQL scripts, FBDI pipeline remediation, OIC troubleshooting, and quarterly update playbooks.
+          </p>
         </div>
-        <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mb-2">
-          Oracle SCM Engineering Articles
-        </h1>
-        <p class="text-xs sm:text-sm text-slate-600 leading-normal">
-          Field-tested SQL scripts, FBDI pipeline remediation, and quarterly update playbooks.
-        </p>
+
+        <div class="flex items-center gap-2 self-start md:self-end">
+          <a
+            href="/rss.xml"
+            data-astro-reload
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 hover:text-amber-700 transition-colors shadow-2xs"
+          >
+            <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20C5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z"/>
+            </svg>
+            <span>RSS Feed</span>
+          </a>
+          <a
+            href="/releases"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100/70 border border-amber-200 text-xs font-mono font-semibold text-amber-900 transition-colors"
+          >
+            <span>{latestVersion} Release Notes →</span>
+          </a>
+        </div>
       </div>
 
       <!-- Latest Release Roadmap Section -->
-      <section class="mb-14">
-        <div class="flex flex-wrap items-center justify-between mb-5 gap-3">
+      <section class="mb-12">
+        <div class="flex flex-wrap items-center justify-between mb-4 gap-3">
           <div class="flex items-center gap-2">
             <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-600 text-white">
               LATEST SERIES
@@ -64,8 +101,10 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
             </h2>
           </div>
           <div class="flex items-center gap-3 text-xs font-mono">
-            <span class="text-slate-400">{totalLatestParts} {totalLatestParts === 1 ? 'Part' : 'Parts'} Documented</span>
-            <a href="/releases" class="text-amber-700 hover:text-amber-800 font-semibold">
+            <span class="text-slate-400">
+              {totalLatestParts} {totalLatestParts === 1 ? 'Part' : 'Parts'} Documented
+            </span>
+            <a href="/releases" class="text-sky-700 hover:text-sky-900 underline underline-offset-2 font-semibold">
               All Release Drops →
             </a>
           </div>
@@ -74,9 +113,10 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
         <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
           {latestReleases.map((release) => {
             const badgeStyle = getActionBadgeStyle(release.data.actionRequired);
+            const readTimeLabel = estimateReadTime(release.body, release.data.readTime);
 
             return (
-              <article class="rounded-xl bg-gradient-to-b from-amber-50/40 via-white to-white border border-amber-200/70 p-5 shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-200 flex flex-col justify-between group">
+              <article class="rounded-xl bg-gradient-to-b from-amber-50/40 via-white to-white border border-amber-200/70 p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 flex flex-col justify-between group">
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-3">
                     <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">
@@ -87,8 +127,8 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
                     </span>
                   </div>
 
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-amber-700 transition-colors leading-snug mb-2 line-clamp-2">
-                    <a href={`/releases/${release.slug}`}>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-sky-700 transition-colors leading-snug mb-2 line-clamp-2">
+                    <a href={`/releases/${release.slug}`} class="hover:underline underline-offset-2">
                       {release.data.title}
                     </a>
                   </h3>
@@ -99,12 +139,15 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono">
-                  <span class={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeStyle.classes}`}>
-                    {badgeStyle.shortLabel}
-                  </span>
+                  <div class="flex items-center gap-2">
+                    <span class={`text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeStyle.classes}`}>
+                      {badgeStyle.shortLabel}
+                    </span>
+                    <span class="text-slate-400">{readTimeLabel}</span>
+                  </div>
                   <a
                     href={`/releases/${release.slug}`}
-                    class="font-semibold text-slate-900 group-hover:text-amber-700 flex items-center gap-1"
+                    class="font-semibold text-sky-700 hover:text-sky-900 underline underline-offset-2 flex items-center gap-1"
                   >
                     Read Guide <span class="transition-transform group-hover:translate-x-0.5">→</span>
                   </a>
@@ -116,93 +159,199 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
       </section>
 
       <!-- Community & Troubleshooting Articles Section -->
-      <section>
-        <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+      <section aria-label="Troubleshooting and engineering articles">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between mb-4 gap-4">
           <div>
             <h2 class="text-lg font-bold text-slate-900 tracking-tight">
-              Community Troubleshooting & Engineering Guides
+              Community Troubleshooting &amp; Engineering Guides
             </h2>
-            <span class="text-xs font-mono text-slate-400">Production Triage & Diagnostic SQL</span>
+            <span class="text-xs font-mono text-slate-500">
+              Production Triage, Architecture Patterns &amp; Diagnostic SQL
+            </span>
           </div>
 
-          <!-- Interactive Module Filter & Quick Search -->
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="relative">
+          <!-- Search & Sort Controls -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative flex-grow sm:flex-grow-0">
               <input
                 id="blog-search-input"
                 type="search"
-                placeholder="Search playbooks..."
+                placeholder="Search title, SQL, tag... ( / )"
                 aria-label="Search community articles"
-                class="pl-8 pr-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 w-48 sm:w-56 transition-all"
+                class="pl-8 pr-8 py-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 w-full sm:w-64 transition-all"
               />
-              <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              <svg
+                class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                />
               </svg>
+              <button
+                id="blog-clear-search"
+                type="button"
+                aria-label="Clear search"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-mono px-1 cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80" role="group" aria-label="Filter by module">
-              <button
-                type="button"
-                data-module="all"
-                class="blog-module-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-2xs"
+            <div class="flex items-center gap-1.5">
+              <label for="blog-sort-select" class="text-[11px] font-mono text-slate-500 hidden sm:inline">
+                Sort:
+              </label>
+              <select
+                id="blog-sort-select"
+                aria-label="Sort articles"
+                class="py-2 px-2.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 cursor-pointer"
               >
-                All
-              </button>
-              {blogModules.map((mod) => (
-                <button
-                  type="button"
-                  data-module={mod}
-                  class="blog-module-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
-                >
-                  {mod}
-                </button>
-              ))}
+                <option value="newest">Newest First</option>
+                <option value="oldest">Oldest First</option>
+                <option value="title">Title (A–Z)</option>
+                <option value="shortest">Quickest Read</option>
+              </select>
             </div>
           </div>
         </div>
 
+        <!-- Module Filter Bar -->
+        <div
+          class="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-slate-100/90 border border-slate-200/80 mb-3"
+          role="group"
+          aria-label="Filter by Oracle SCM module"
+        >
+          <button
+            type="button"
+            data-module="all"
+            class="blog-module-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-2xs"
+          >
+            All ({sortedBlogs.length})
+          </button>
+          {blogModules.map(({ mod, count }) => (
+            <button
+              type="button"
+              data-module={mod}
+              class="blog-module-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+            >
+              {mod} <span class="text-[10px] font-mono opacity-65">({count})</span>
+            </button>
+          ))}
+        </div>
+
+        <!-- Popular Topic Tags Strip -->
+        {topTags.length > 0 && (
+          <div class="flex flex-wrap items-center gap-1.5 mb-5" role="group" aria-label="Filter by topic tag">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mr-1">Topics:</span>
+            {topTags.map(({ tag, count }) => (
+              <button
+                type="button"
+                data-tag={tag}
+                class="blog-tag-btn inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-white hover:bg-amber-50 text-slate-600 hover:text-amber-800 border border-slate-200 hover:border-amber-300 transition-colors cursor-pointer"
+              >
+                <span>#{tag}</span>
+                <span class="text-[9px] text-slate-400">{count}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <!-- Active Filter Status & Result Counter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-slate-500 mb-5 pb-2.5 border-b border-slate-200/80">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="blog-results-count">
+              Showing 1–{Math.min(12, sortedBlogs.length)} of {sortedBlogs.length} articles
+            </span>
+            <span
+              id="blog-active-tag-badge"
+              class="hidden items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[11px]"
+            >
+              <span id="blog-active-tag-text"></span>
+              <button id="blog-clear-tag-btn" type="button" class="hover:text-rose-700 cursor-pointer" aria-label="Remove tag filter">
+                ✕
+              </button>
+            </span>
+          </div>
+
+          <button
+            id="blog-reset-filters-btn"
+            type="button"
+            class="hidden text-sky-700 hover:text-sky-900 underline underline-offset-2 font-medium cursor-pointer"
+          >
+            Reset all filters
+          </button>
+        </div>
+
+        <!-- Articles Grid -->
         <div id="blog-articles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5">
           {sortedBlogs.map((post) => {
-            const formattedDate = new Intl.DateTimeFormat('en-US', {
-              year: 'numeric',
-              month: 'short',
-              day: 'numeric',
-            }).format(post.data.pubDate);
-
+            const formattedDate = formatDisplayDate(post.data.pubDate);
+            const readTimeLabel = estimateReadTime(post.body, post.data.readTime);
+            const readMinutes = parseReadTimeMinutes(post.data.readTime, post.body);
+            const postTags = (post.data.tags || []).slice(0, 3);
             const searchText = `${post.data.title} ${post.data.description} ${post.data.module} ${(post.data.tags || []).join(' ')}`.toLowerCase();
 
             return (
               <article
                 data-module={post.data.module}
+                data-tags={(post.data.tags || []).map((t) => t.toLowerCase()).join('|')}
+                data-date={post.data.pubDate.valueOf()}
+                data-title={post.data.title.toLowerCase()}
+                data-minutes={readMinutes}
                 data-search={searchText}
-                class="blog-article-card rounded-xl bg-white border border-[#E5E7EB] p-5 shadow-xs hover:-translate-y-1 hover:shadow-md transition-all duration-200 flex flex-col justify-between group"
+                class="blog-article-card rounded-xl bg-white border border-[#E5E7EB] p-5 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between group"
               >
                 <div>
                   <div class="flex items-center justify-between gap-2 mb-3">
-                    <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                    <button
+                      type="button"
+                      data-card-module={post.data.module}
+                      class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                      title={`Filter by ${post.data.module}`}
+                    >
                       {post.data.module}
-                    </span>
+                    </button>
                     <span class="text-[11px] font-mono text-slate-400">
-                      {post.data.readTime || '8 min read'}
+                      {readTimeLabel}
                     </span>
                   </div>
 
-                  <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-amber-700 transition-colors leading-snug mb-2 line-clamp-2">
-                    <a href={`/blog/${post.slug}`}>
+                  <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-sky-700 transition-colors leading-snug mb-2 line-clamp-2">
+                    <a href={`/blog/${post.slug}`} class="hover:underline underline-offset-2">
                       {post.data.title}
                     </a>
                   </h3>
 
-                  <p class="text-xs text-slate-600 leading-relaxed font-normal line-clamp-2 mb-4">
+                  <p class="text-xs text-slate-600 leading-relaxed font-normal line-clamp-2 mb-3.5">
                     {post.data.description}
                   </p>
+
+                  {postTags.length > 0 && (
+                    <div class="flex flex-wrap items-center gap-1.5 mb-4">
+                      {postTags.map((tag) => (
+                        <button
+                          type="button"
+                          data-card-tag={tag}
+                          class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-50 hover:bg-amber-50 text-slate-500 hover:text-amber-800 border border-slate-200/80 hover:border-amber-200 transition-colors cursor-pointer"
+                        >
+                          #{tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono">
                   <span class="text-slate-400">{formattedDate}</span>
                   <a
                     href={`/blog/${post.slug}`}
-                    class="font-semibold text-slate-900 group-hover:text-amber-700 flex items-center gap-1"
+                    class="font-semibold text-sky-700 hover:text-sky-900 underline underline-offset-2 flex items-center gap-1"
                   >
                     Read Playbook <span class="transition-transform group-hover:translate-x-0.5">→</span>
                   </a>
@@ -212,11 +361,40 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
           })}
         </div>
 
-        <div id="blog-empty-state" class="hidden mt-6 p-8 rounded-xl bg-white border border-slate-200 text-center text-xs text-slate-500 font-mono">
-          No playbooks matched your current filter. Try clearing the search box.
+        <!-- Empty State -->
+        <div
+          id="blog-empty-state"
+          class="hidden mt-6 p-10 rounded-xl bg-white border border-slate-200 text-center space-y-3"
+        >
+          <p class="text-sm font-semibold text-slate-800">No playbooks matched your current filters.</p>
+          <p class="text-xs text-slate-500 font-mono">
+            Try clearing your search query, switching modules, or removing the topic tag.
+          </p>
+          <button
+            id="blog-empty-reset-btn"
+            type="button"
+            class="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+          >
+            Clear All Filters
+          </button>
         </div>
-      </section>
 
+        <!-- Pagination Controls -->
+        <nav
+          id="blog-pagination"
+          aria-label="Articles pagination"
+          class="mt-8 pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-4"
+        >
+          <div class="flex items-center gap-1.5" id="blog-page-buttons"></div>
+          <button
+            id="blog-show-all-btn"
+            type="button"
+            class="text-xs font-mono text-sky-700 hover:text-sky-900 underline underline-offset-2 cursor-pointer"
+          >
+            View all on one page
+          </button>
+        </nav>
+      </section>
     </div>
   </main>
 
@@ -224,60 +402,345 @@ const blogModules = [...new Set(sortedBlogs.map((p) => p.data.module))].sort();
 </BaseLayout>
 
 <script>
+  let blogKeyShortcutBound = false;
+
   function initBlogArchiveFilters() {
-    const moduleBtns = document.querySelectorAll('.blog-module-btn');
+    const PAGE_SIZE = 12;
+
+    const grid = document.getElementById('blog-articles-grid');
+    const moduleBtns = document.querySelectorAll<HTMLButtonElement>('.blog-module-btn');
+    const tagBtns = document.querySelectorAll<HTMLButtonElement>('.blog-tag-btn');
     const searchInput = document.getElementById('blog-search-input') as HTMLInputElement | null;
-    const cards = document.querySelectorAll('.blog-article-card');
+    const clearSearchBtn = document.getElementById('blog-clear-search');
+    const sortSelect = document.getElementById('blog-sort-select') as HTMLSelectElement | null;
+    const resultsCount = document.getElementById('blog-results-count');
+    const activeTagBadge = document.getElementById('blog-active-tag-badge');
+    const activeTagText = document.getElementById('blog-active-tag-text');
+    const clearTagBtn = document.getElementById('blog-clear-tag-btn');
+    const resetFiltersBtn = document.getElementById('blog-reset-filters-btn');
+    const emptyResetBtn = document.getElementById('blog-empty-reset-btn');
     const emptyState = document.getElementById('blog-empty-state');
+    const paginationNav = document.getElementById('blog-pagination');
+    const pageButtonsWrap = document.getElementById('blog-page-buttons');
+    const showAllBtn = document.getElementById('blog-show-all-btn');
 
-    if (cards.length === 0) return;
+    if (!grid) return;
+    const allCards = Array.from(grid.querySelectorAll<HTMLElement>('.blog-article-card'));
+    if (allCards.length === 0) return;
 
-    let activeModule = 'all';
+    // Read initial filter state from URL query params
+    const params = new URLSearchParams(window.location.search);
+    let activeModule = params.get('module') || 'all';
+    let activeTag = params.get('tag') || '';
+    let activeQuery = params.get('q') || '';
+    let activeSort = params.get('sort') || 'newest';
+    let currentPage = Math.max(1, parseInt(params.get('page') || '1', 10) || 1);
+    let showAllMode = params.get('all') === '1';
 
-    function applyFilters() {
-      const query = (searchInput?.value || '').trim().toLowerCase();
-      let visibleCount = 0;
+    if (searchInput && activeQuery) searchInput.value = activeQuery;
+    if (sortSelect && ['newest', 'oldest', 'title', 'shortest'].includes(activeSort)) {
+      sortSelect.value = activeSort;
+    }
 
-      cards.forEach((card) => {
-        const el = card as HTMLElement;
-        const mod = el.getAttribute('data-module') || '';
-        const text = el.getAttribute('data-search') || '';
-        const matchesModule = activeModule === 'all' || mod === activeModule;
-        const matchesQuery = !query || text.includes(query);
+    function syncUrl() {
+      const nextParams = new URLSearchParams();
+      if (activeModule !== 'all') nextParams.set('module', activeModule);
+      if (activeTag) nextParams.set('tag', activeTag);
+      if (activeQuery) nextParams.set('q', activeQuery);
+      if (activeSort !== 'newest') nextParams.set('sort', activeSort);
+      if (showAllMode) {
+        nextParams.set('all', '1');
+      } else if (currentPage > 1) {
+        nextParams.set('page', String(currentPage));
+      }
+      const queryStr = nextParams.toString();
+      const targetUrl = queryStr ? `${window.location.pathname}?${queryStr}` : window.location.pathname;
+      window.history.replaceState({}, '', targetUrl);
+    }
 
-        if (matchesModule && matchesQuery) {
-          el.classList.remove('hidden', 'card-enter');
-          el.classList.add('flex');
-          void el.offsetWidth;
-          el.classList.add('card-enter');
-          visibleCount++;
-        } else {
-          el.classList.add('hidden');
-          el.classList.remove('flex', 'card-enter');
-        }
+    function updateControlHighlights() {
+      moduleBtns.forEach((btn) => {
+        const isMatch = btn.getAttribute('data-module') === activeModule;
+        btn.className = isMatch
+          ? 'blog-module-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-2xs'
+          : 'blog-module-btn px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
       });
 
-      if (emptyState) {
-        emptyState.classList.toggle('hidden', visibleCount > 0);
+      tagBtns.forEach((btn) => {
+        const btnTag = (btn.getAttribute('data-tag') || '').toLowerCase();
+        const isMatch = activeTag !== '' && btnTag === activeTag.toLowerCase();
+        btn.classList.toggle('bg-amber-100', isMatch);
+        btn.classList.toggle('text-amber-900', isMatch);
+        btn.classList.toggle('border-amber-300', isMatch);
+        btn.classList.toggle('font-semibold', isMatch);
+        btn.classList.toggle('bg-white', !isMatch);
+      });
+
+      if (clearSearchBtn) {
+        clearSearchBtn.classList.toggle('hidden', !activeQuery);
+      }
+
+      if (activeTagBadge && activeTagText) {
+        if (activeTag) {
+          activeTagText.textContent = `Topic: #${activeTag}`;
+          activeTagBadge.classList.remove('hidden');
+          activeTagBadge.classList.add('inline-flex');
+        } else {
+          activeTagBadge.classList.add('hidden');
+          activeTagBadge.classList.remove('inline-flex');
+        }
+      }
+
+      const hasFilters = activeModule !== 'all' || activeTag !== '' || activeQuery !== '';
+      if (resetFiltersBtn) {
+        resetFiltersBtn.classList.toggle('hidden', !hasFilters);
       }
     }
 
+    function sortCards(cards: HTMLElement[]): HTMLElement[] {
+      return [...cards].sort((a, b) => {
+        if (activeSort === 'oldest') {
+          return Number(a.dataset.date || 0) - Number(b.dataset.date || 0);
+        }
+        if (activeSort === 'title') {
+          return (a.dataset.title || '').localeCompare(b.dataset.title || '');
+        }
+        if (activeSort === 'shortest') {
+          return Number(a.dataset.minutes || 5) - Number(b.dataset.minutes || 5);
+        }
+        return Number(b.dataset.date || 0) - Number(a.dataset.date || 0);
+      });
+    }
+
+    function renderPagination(totalFiltered: number, totalPages: number) {
+      if (!paginationNav || !pageButtonsWrap || !showAllBtn) return;
+
+      if (totalFiltered === 0 || (totalFiltered <= PAGE_SIZE && !showAllMode)) {
+        paginationNav.classList.add('hidden');
+        return;
+      }
+
+      paginationNav.classList.remove('hidden');
+      pageButtonsWrap.innerHTML = '';
+
+      showAllBtn.textContent = showAllMode
+        ? `Paginate (${PAGE_SIZE} per page)`
+        : `View all ${totalFiltered} on one page`;
+
+      if (showAllMode || totalPages <= 1) return;
+
+      const createBtn = (label: string, targetPage: number, disabled = false, active = false) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = label;
+        btn.disabled = disabled;
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-900 text-white cursor-default'
+          : disabled
+            ? 'px-2.5 py-1.5 rounded-lg text-xs font-mono text-slate-300 border border-slate-200 cursor-not-allowed'
+            : 'px-3 py-1.5 rounded-lg text-xs font-mono bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer transition-colors';
+        if (!disabled && !active) {
+          btn.onclick = () => {
+            currentPage = targetPage;
+            applyFilters(true);
+          };
+        }
+        return btn;
+      };
+
+      pageButtonsWrap.appendChild(createBtn('← Prev', currentPage - 1, currentPage <= 1));
+
+      for (let p = 1; p <= totalPages; p++) {
+        const showPage =
+          p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1;
+        if (showPage) {
+          pageButtonsWrap.appendChild(createBtn(String(p), p, false, p === currentPage));
+        } else if (
+          (p === 2 && currentPage > 3) ||
+          (p === totalPages - 1 && currentPage < totalPages - 2)
+        ) {
+          const ellipsis = document.createElement('span');
+          ellipsis.textContent = '…';
+          ellipsis.className = 'px-1.5 text-xs font-mono text-slate-400';
+          pageButtonsWrap.appendChild(ellipsis);
+        }
+      }
+
+      pageButtonsWrap.appendChild(createBtn('Next →', currentPage + 1, currentPage >= totalPages));
+    }
+
+    function applyFilters(scrollToTop = false) {
+      activeQuery = (searchInput?.value || '').trim().toLowerCase();
+      const normalizedTag = activeTag.toLowerCase();
+
+      const sorted = sortCards(allCards);
+      sorted.forEach((card) => grid?.appendChild(card));
+
+      const matched: HTMLElement[] = [];
+      for (const card of sorted) {
+        const mod = card.getAttribute('data-module') || '';
+        const tagsStr = card.getAttribute('data-tags') || '';
+        const text = card.getAttribute('data-search') || '';
+
+        const matchesModule = activeModule === 'all' || mod === activeModule;
+        const matchesTag =
+          !normalizedTag || tagsStr.split('|').some((t) => t === normalizedTag);
+        const matchesQuery = !activeQuery || text.includes(activeQuery);
+
+        if (matchesModule && matchesTag && matchesQuery) {
+          matched.push(card);
+        } else {
+          card.classList.add('hidden');
+          card.classList.remove('flex', 'card-enter');
+        }
+      }
+
+      const totalFiltered = matched.length;
+      const totalPages = showAllMode ? 1 : Math.max(1, Math.ceil(totalFiltered / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = showAllMode ? 0 : (currentPage - 1) * PAGE_SIZE;
+      const endIdx = showAllMode ? totalFiltered : Math.min(totalFiltered, startIdx + PAGE_SIZE);
+
+      matched.forEach((card, idx) => {
+        if (idx >= startIdx && idx < endIdx) {
+          card.classList.remove('hidden', 'card-enter');
+          card.classList.add('flex');
+          void card.offsetWidth;
+          card.classList.add('card-enter');
+        } else {
+          card.classList.add('hidden');
+          card.classList.remove('flex', 'card-enter');
+        }
+      });
+
+      if (resultsCount) {
+        if (totalFiltered === 0) {
+          resultsCount.textContent = 'Showing 0 articles';
+        } else {
+          resultsCount.textContent = `Showing ${startIdx + 1}–${endIdx} of ${totalFiltered} ${totalFiltered === 1 ? 'article' : 'articles'}`;
+        }
+      }
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', totalFiltered > 0);
+      }
+
+      updateControlHighlights();
+      renderPagination(totalFiltered, totalPages);
+      syncUrl();
+
+      if (scrollToTop) {
+        grid?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function resetAllFilters() {
+      activeModule = 'all';
+      activeTag = '';
+      activeQuery = '';
+      activeSort = 'newest';
+      currentPage = 1;
+      if (searchInput) searchInput.value = '';
+      if (sortSelect) sortSelect.value = 'newest';
+      applyFilters();
+    }
+
     moduleBtns.forEach((btn) => {
-      (btn as HTMLElement).onclick = () => {
+      btn.onclick = () => {
         activeModule = btn.getAttribute('data-module') || 'all';
-        moduleBtns.forEach((b) => {
-          const isMatch = b.getAttribute('data-module') === activeModule;
-          b.className = isMatch
-            ? 'blog-module-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer bg-white text-slate-900 shadow-2xs'
-            : 'blog-module-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
-        });
+        currentPage = 1;
         applyFilters();
       };
     });
 
+    tagBtns.forEach((btn) => {
+      btn.onclick = () => {
+        const clickedTag = btn.getAttribute('data-tag') || '';
+        activeTag = activeTag.toLowerCase() === clickedTag.toLowerCase() ? '' : clickedTag;
+        currentPage = 1;
+        applyFilters();
+      };
+    });
+
+    grid.querySelectorAll<HTMLButtonElement>('[data-card-module]').forEach((btn) => {
+      btn.onclick = () => {
+        activeModule = btn.getAttribute('data-card-module') || 'all';
+        currentPage = 1;
+        applyFilters(true);
+      };
+    });
+
+    grid.querySelectorAll<HTMLButtonElement>('[data-card-tag]').forEach((btn) => {
+      btn.onclick = () => {
+        activeTag = btn.getAttribute('data-card-tag') || '';
+        currentPage = 1;
+        applyFilters(true);
+      };
+    });
+
     if (searchInput) {
-      searchInput.oninput = applyFilters;
+      searchInput.oninput = () => {
+        currentPage = 1;
+        applyFilters();
+      };
     }
+
+    if (clearSearchBtn && searchInput) {
+      clearSearchBtn.onclick = () => {
+        searchInput.value = '';
+        currentPage = 1;
+        applyFilters();
+        searchInput.focus();
+      };
+    }
+
+    if (sortSelect) {
+      sortSelect.onchange = () => {
+        activeSort = sortSelect.value;
+        currentPage = 1;
+        applyFilters();
+      };
+    }
+
+    if (clearTagBtn) {
+      clearTagBtn.onclick = () => {
+        activeTag = '';
+        currentPage = 1;
+        applyFilters();
+      };
+    }
+
+    if (resetFiltersBtn) resetFiltersBtn.onclick = resetAllFilters;
+    if (emptyResetBtn) emptyResetBtn.onclick = resetAllFilters;
+
+    if (showAllBtn) {
+      showAllBtn.onclick = () => {
+        showAllMode = !showAllMode;
+        currentPage = 1;
+        applyFilters();
+      };
+    }
+
+    if (!blogKeyShortcutBound) {
+      document.addEventListener('keydown', (e) => {
+        if (
+          e.key === '/' &&
+          document.activeElement?.tagName !== 'INPUT' &&
+          document.activeElement?.tagName !== 'TEXTAREA' &&
+          document.activeElement?.tagName !== 'SELECT'
+        ) {
+          const input = document.getElementById('blog-search-input') as HTMLInputElement | null;
+          if (input) {
+            e.preventDefault();
+            input.focus();
+          }
+        }
+      });
+      blogKeyShortcutBound = true;
+    }
+
+    applyFilters();
   }
 
   document.addEventListener('astro:page-load', initBlogArchiveFilters);

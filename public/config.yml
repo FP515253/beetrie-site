@@ -49,7 +49,9 @@ collections:
             "Procurement",
             "Manufacturing",
             "OIC",
-            "Redwood UI"
+            "Redwood UI",
+            "Supply Chain Orchestration",
+            "Supply Planning"
           ]
         }
       - { label: "Reading Time", name: "readTime", widget: "string", required: false, default: "6 min read" }
@@ -158,7 +160,9 @@ collections:
             "Procurement",
             "Manufacturing",
             "OIC",
-            "Redwood UI"
+            "Redwood UI",
+            "Supply Chain Orchestration",
+            "Supply Planning"
           ]
         }
       - {

@@ -143,37 +143,127 @@
 /* Prose for Blog & Release Articles in Light Studio Mode */
 .prose-studio {
   color: #334155;
-  line-height: 1.75;
+  line-height: 1.78;
   font-size: 1.05rem;
 }
 
-.prose-studio h2 {
+.prose-studio > *:first-child {
+  margin-top: 0;
+}
+
+.prose-studio h2,
+.prose-studio h3,
+.prose-studio h4 {
+  scroll-margin-top: 5.5rem;
   color: #0F172A;
+}
+
+.prose-studio h2 {
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  margin-top: 2.25rem;
-  margin-bottom: 0.85rem;
-  padding-bottom: 0.5rem;
+  margin-top: 2.5rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid #E2E8F0;
 }
 
 .prose-studio h3 {
-  color: #0F172A;
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  margin-top: 1.75rem;
+  margin-top: 1.85rem;
   margin-bottom: 0.75rem;
+}
+
+.prose-studio h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .prose-studio p {
   margin-bottom: 1.25rem;
 }
 
+.prose-studio strong {
+  color: #0F172A;
+  font-weight: 600;
+}
+
+/* Colored & underlined links in blog/article prose */
+.prose-studio a:not(.heading-anchor),
+.prose-links a {
+  color: #0369A1;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgba(3, 105, 161, 0.45);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease, background-color 0.15s ease;
+  word-break: break-word;
+}
+
+.prose-studio a:not(.heading-anchor):hover,
+.prose-links a:hover {
+  color: #0C4A6E;
+  text-decoration-color: #0C4A6E;
+  background-color: rgba(224, 242, 254, 0.45);
+  border-radius: 2px;
+}
+
+.prose-studio a:not(.heading-anchor):focus-visible,
+.prose-links a:focus-visible {
+  outline: 2px solid rgba(3, 105, 161, 0.5);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.prose-studio a code,
+.prose-links a code {
+  color: #0369A1;
+  background-color: #F0F9FF;
+  border-color: rgba(3, 105, 161, 0.25);
+}
+
+.prose-studio a[href^="http"]:not(.heading-anchor):not(:has(img))::after {
+  content: '↗';
+  display: inline-block;
+  margin-left: 0.2em;
+  font-size: 0.78em;
+  line-height: 1;
+  text-decoration: none;
+  opacity: 0.75;
+}
+
+/* Heading anchor copy link */
+.prose-studio .heading-anchor {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 0.45rem;
+  color: #94A3B8;
+  font-weight: 500;
+  font-size: 0.82em;
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease;
+  vertical-align: middle;
+}
+
+.prose-studio h2:hover .heading-anchor,
+.prose-studio h3:hover .heading-anchor,
+.prose-studio .heading-anchor:focus-visible {
+  opacity: 1;
+}
+
+.prose-studio .heading-anchor:hover {
+  color: #D97706;
+}
+
 .prose-studio ul, .prose-studio ol {
   margin-top: 0.75rem;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1.35rem;
   padding-left: 1.5rem;
 }
 
@@ -186,30 +276,122 @@
 }
 
 .prose-studio li {
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.45rem;
 }
 
+.prose-studio li::marker {
+  color: #D97706;
+  font-weight: 600;
+}
+
+.prose-studio hr {
+  border: 0;
+  border-top: 1px solid #E2E8F0;
+  margin: 2rem 0;
+}
+
+.prose-studio img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+  border: 1px solid #E2E8F0;
+  margin: 1.5rem 0;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+}
+
+/* Code blocks & interactive toolbar */
 .prose-studio pre {
   background-color: #0F172A;
   color: #F8FAFC;
   border: 1px solid #1E293B;
   border-radius: 0.75rem;
-  padding: 1.25rem;
+  padding: 1.15rem 1.25rem;
   overflow-x: auto;
   margin: 1.5rem 0;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.85rem;
-  line-height: 1.6;
+  line-height: 1.65;
+}
+
+.prose-studio .code-block-wrapper {
+  margin: 1.5rem 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  border: 1px solid #1E293B;
+  background-color: #0F172A;
+  box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+}
+
+.prose-studio .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.9rem;
+  background-color: #1E293B;
+  border-bottom: 1px solid #334155;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  color: #94A3B8;
+}
+
+.prose-studio .code-block-lang {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+  color: #CBD5E1;
+}
+
+.prose-studio .code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 0.375rem;
+  border: 1px solid #334155;
+  background-color: #0F172A;
+  color: #E2E8F0;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.prose-studio .code-copy-btn:hover {
+  background-color: #334155;
+  color: #FFFFFF;
+}
+
+.prose-studio .code-copy-btn.is-copied {
+  border-color: #10B981;
+  color: #6EE7B7;
+}
+
+.prose-studio .code-block-wrapper pre {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
 }
 
 .prose-studio code:not(pre code) {
   background-color: #F1F5F9;
   border: 1px solid #E2E8F0;
   color: #B45309;
-  padding: 0.15rem 0.35rem;
+  padding: 0.12rem 0.38rem;
   border-radius: 0.35rem;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 0.85em;
+}
+
+.prose-studio .table-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  background-color: #FFFFFF;
+}
+
+.prose-studio .table-scroll-wrap table {
+  margin: 0;
 }
 
 .prose-studio table {
@@ -225,19 +407,63 @@
   font-weight: 600;
   text-align: left;
   padding: 0.75rem 1rem;
-  border: 1px solid #E2E8F0;
+  border-bottom: 1px solid #E2E8F0;
+  border-right: 1px solid #E2E8F0;
 }
 
 .prose-studio td {
   padding: 0.75rem 1rem;
-  border: 1px solid #E2E8F0;
+  border-top: 1px solid #E2E8F0;
+  border-right: 1px solid #E2E8F0;
   background-color: #FFFFFF;
+}
+
+.prose-studio th:last-child,
+.prose-studio td:last-child {
+  border-right: 0;
 }
 
 .prose-studio blockquote {
   border-left: 3px solid #D97706;
-  padding-left: 1rem;
+  background-color: rgba(254, 243, 199, 0.28);
+  border-radius: 0 0.5rem 0.5rem 0;
+  padding: 0.85rem 1.15rem;
   color: #475569;
   font-style: italic;
   margin: 1.5rem 0;
+}
+
+.prose-studio blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Print Stylesheet for clean PDF export of articles & release notes */
+@media print {
+  header,
+  footer,
+  #global-scroll-progress,
+  #article-toc-aside,
+  #mobile-toc-details,
+  #article-reader-tools,
+  #article-back-to-top,
+  #article-consultation-callout,
+  .code-copy-btn {
+    display: none !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .prose-studio a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.75em;
+    color: #475569;
+  }
 }

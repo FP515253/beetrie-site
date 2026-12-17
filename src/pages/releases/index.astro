@@ -8,6 +8,7 @@ import {
   getSeriesTotalParts,
   getActionBadgeStyle,
 } from '../../utils/releases';
+import { formatDisplayDate, estimateReadTime, parseReadTimeMinutes } from '../../utils/articles';
 
 const releasePosts = await getSortedReleases();
 const releaseVersions = getReleaseVersions(releasePosts);
@@ -20,6 +21,8 @@ for (const post of releasePosts) {
   }
   groupedReleases[version].push(post);
 }
+
+const actionTypes = ['Mandatory Action', 'Regression Risk', 'Opt-In Feature'] as const;
 ---
 
 <BaseLayout
@@ -30,59 +33,139 @@ for (const post of releasePosts) {
 
   <main class="flex-grow pt-24 pb-20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      
       <!-- Breadcrumb -->
-      <nav class="flex items-center text-xs font-mono text-slate-500 mb-8 space-x-2">
-        <a href="/" class="hover:text-slate-900 transition-colors">Home</a>
+      <nav class="flex items-center text-xs font-mono text-slate-500 mb-7 space-x-2" aria-label="Breadcrumb">
+        <a href="/" class="hover:text-slate-900 hover:underline underline-offset-2 transition-colors">Home</a>
         <span class="text-slate-300">/</span>
-        <span class="text-slate-700 font-semibold">Release Notes & Series</span>
+        <span class="text-slate-700 font-semibold">Release Notes &amp; Series</span>
       </nav>
 
       <!-- Page Header -->
-      <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+      <div class="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
         <div class="max-w-2xl">
           <div class="inline-flex items-center gap-2 text-[11px] font-mono font-semibold uppercase text-amber-600 tracking-wider mb-2">
             <span>Quarterly Oracle SCM Updates</span>
             <span class="text-slate-300">•</span>
-            <span>{releaseVersions.length} Release {releaseVersions.length === 1 ? 'Series' : 'Series'} Documented</span>
+            <span>{releaseVersions.length} Release Series</span>
+            <span class="text-slate-300">•</span>
+            <span>{releasePosts.length} Guides Documented</span>
           </div>
           <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 mb-3">
-            SCM Release Upgrade Roadmaps & Subnotes
+            SCM Release Upgrade Roadmaps &amp; Subnotes
           </h1>
           <p class="text-xs sm:text-sm text-slate-600 leading-normal">
             Detailed technical breakdowns for each Oracle quarterly drop. We audit mandatory UI transitions, FBDI schema shifts, and privilege diffs so your enterprise pods deploy without regression.
           </p>
         </div>
 
-        <!-- Release Version Filter Pills -->
-        <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start md:self-end" role="group" aria-label="Filter release versions">
-          <button
-            type="button"
-            data-filter="all"
-            class="release-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all cursor-pointer bg-white text-slate-900 shadow-2xs"
+        <div class="flex items-center gap-2 self-start md:self-end">
+          <a
+            href="/rss.xml"
+            data-astro-reload
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-mono text-slate-700 hover:text-amber-700 transition-colors shadow-2xs"
           >
-            All Drops ({releaseVersions.length})
-          </button>
-          {releaseVersions.map((version) => (
+            <svg class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6.18 15.64a2.18 2.18 0 0 1 2.18 2.18C8.36 19 7.38 20 6.18 20C5 20 4 19 4 17.82a2.18 2.18 0 0 1 2.18-2.18M4 4.44A15.56 15.56 0 0 1 19.56 20h-2.83A12.73 12.73 0 0 0 4 7.27V4.44m0 5.66a9.9 9.9 0 0 1 9.9 9.9h-2.83A7.07 7.07 0 0 0 4 12.93V10.1z"/>
+            </svg>
+            <span>RSS Updates</span>
+          </a>
+          <a
+            href="/blog"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-xs font-mono font-semibold text-sky-700 hover:text-sky-900 underline underline-offset-2 transition-colors shadow-2xs"
+          >
+            <span>Troubleshooting Blog →</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Filter & Search Controls -->
+      <div class="rounded-xl bg-white border border-slate-200 p-4 mb-8 shadow-2xs space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Release Version Filter Pills -->
+          <div class="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200/80" role="group" aria-label="Filter release versions">
             <button
               type="button"
-              data-filter={version}
-              class="release-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium tracking-tight text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+              data-version-filter="all"
+              class="release-version-btn px-3 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all cursor-pointer bg-white text-slate-900 shadow-2xs"
             >
-              {version} ({groupedReleases[version]?.length || 0})
+              All Drops ({releaseVersions.length})
             </button>
-          ))}
+            {releaseVersions.map((version) => (
+              <button
+                type="button"
+                data-version-filter={version}
+                class="release-version-btn px-3 py-1.5 rounded-lg text-xs font-medium tracking-tight text-slate-600 hover:text-slate-900 transition-all cursor-pointer"
+              >
+                {version} ({groupedReleases[version]?.length || 0})
+              </button>
+            ))}
+          </div>
+
+          <!-- Search Input -->
+          <div class="relative">
+            <input
+              id="release-search-input"
+              type="search"
+              placeholder="Search release notes, modules, tags..."
+              aria-label="Search release notes"
+              class="pl-8 pr-3 py-2 rounded-lg bg-slate-50 focus:bg-white border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/15 w-full lg:w-72 transition-all"
+            />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Action Required Filter Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by action severity">
+            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 mr-1">Impact:</span>
+            <button
+              type="button"
+              data-action-filter="all"
+              class="release-action-btn px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-slate-900 text-white cursor-pointer transition-colors"
+            >
+              All Impacts
+            </button>
+            {actionTypes.map((action) => (
+              <button
+                type="button"
+                data-action-filter={action}
+                class="release-action-btn px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer transition-colors"
+              >
+                {action}
+              </button>
+            ))}
+          </div>
+
+          <div class="flex items-center gap-3 text-[11px] font-mono text-slate-500">
+            <span id="release-status-count">Showing {releasePosts.length} of {releasePosts.length} release guides</span>
+            <button
+              id="release-reset-btn"
+              type="button"
+              class="hidden text-sky-700 hover:text-sky-900 underline underline-offset-2 font-medium cursor-pointer"
+            >
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
       <!-- Release Groups -->
-      <div class="space-y-12">
+      <div class="space-y-10" id="release-sections-wrap">
         {releaseVersions.map((version) => {
           const articles = groupedReleases[version] || [];
           const mandatoryCount = articles.filter((a) => a.data.actionRequired === 'Mandatory Action').length;
           const riskCount = articles.filter((a) => a.data.actionRequired === 'Regression Risk').length;
           const optInCount = articles.filter((a) => a.data.actionRequired === 'Opt-In Feature').length;
-          const releaseTitle = articles.find((a) => a.data.releaseNoteTitle)?.data.releaseNoteTitle || `Oracle Cloud SCM ${version} Upgrade Series`;
+          const totalReadMinutes = articles.reduce(
+            (sum, a) => sum + parseReadTimeMinutes(a.data.readTime, a.body),
+            0
+          );
+          const releaseTitle =
+            articles.find((a) => a.data.releaseNoteTitle)?.data.releaseNoteTitle ||
+            `Oracle Cloud SCM ${version} Upgrade Series`;
+          const firstSlug = articles[0]?.slug;
 
           return (
             <section
@@ -92,22 +175,24 @@ for (const post of releasePosts) {
               class="release-version-section rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs"
             >
               <!-- Section Header -->
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 mb-6 border-b border-slate-100 gap-4">
-                <div class="space-y-1">
-                  <div class="flex items-center gap-2">
-                    <span class="text-xs font-mono font-bold px-2 py-0.5 rounded bg-amber-500 text-white">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-6 mb-6 border-b border-slate-100 gap-4">
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-mono font-bold px-2.5 py-0.5 rounded bg-amber-500 text-white">
                       Release {version}
                     </span>
                     <span class="text-xs font-mono text-slate-500">
                       {articles.length} Technical {articles.length === 1 ? 'Article' : 'Articles & Subnotes'}
                     </span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-xs font-mono text-slate-500">~{totalReadMinutes} min total read</span>
                   </div>
                   <h2 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
                     {releaseTitle}
                   </h2>
                 </div>
 
-                <!-- Action badges count summary -->
+                <!-- Action badges count summary & Start CTA -->
                 <div class="flex flex-wrap items-center gap-2 text-[10px] font-mono">
                   {mandatoryCount > 0 && (
                     <span class="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 font-semibold">
@@ -124,21 +209,37 @@ for (const post of releasePosts) {
                       {optInCount} Opt-In
                     </span>
                   )}
+                  {firstSlug && (
+                    <a
+                      href={`/releases/${firstSlug}`}
+                      class="ml-1 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-sans font-semibold transition-colors"
+                    >
+                      Start Part 01 →
+                    </a>
+                  )}
                 </div>
               </div>
 
               <!-- Articles Grid for this Release Note -->
               <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {articles.map((post) => {
-                  const formattedDate = new Intl.DateTimeFormat('en-US', {
-                    year: 'numeric',
-                    month: 'short',
-                    day: 'numeric',
-                  }).format(post.data.pubDate);
+                  const formattedDate = formatDisplayDate(post.data.pubDate);
+                  const readTimeLabel = estimateReadTime(post.body, post.data.readTime);
                   const badgeStyle = getActionBadgeStyle(post.data.actionRequired);
+                  const subnoteCount = post.data.releaseSubnotes?.length || 0;
+                  const subnotesSearch = (post.data.releaseSubnotes || [])
+                    .map((s) => `${s.feature} ${s.impact}`)
+                    .join(' ');
+                  const searchBlob = `${post.data.title} ${post.data.description} ${post.data.module} ${post.data.releaseVersion} ${post.data.actionRequired} ${(post.data.tags || []).join(' ')} ${subnotesSearch}`.toLowerCase();
 
                   return (
-                    <article class="rounded-xl bg-gradient-to-b from-slate-50/60 via-white to-white border border-slate-200 p-5 shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between group">
+                    <article
+                      data-release-card
+                      data-version={version}
+                      data-action={post.data.actionRequired}
+                      data-search={searchBlob}
+                      class="release-article-card rounded-xl bg-gradient-to-b from-slate-50/60 via-white to-white border border-slate-200 p-5 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group"
+                    >
                       <div>
                         <!-- Badges: Part Number + Action -->
                         <div class="flex items-center justify-between gap-2 mb-3">
@@ -151,24 +252,40 @@ for (const post of releasePosts) {
                           </span>
                         </div>
 
-                        <!-- Module tag -->
-                        <div class="text-[10px] font-mono text-slate-500 mb-2 flex items-center gap-1.5">
+                        <!-- Module tag & Subnotes badge -->
+                        <div class="text-[10px] font-mono text-slate-500 mb-2 flex flex-wrap items-center gap-1.5">
                           <span class="font-semibold text-slate-800">{post.data.module}</span>
                           <span>•</span>
-                          <span>{post.data.readTime || '7 min read'}</span>
+                          <span>{readTimeLabel}</span>
+                          {subnoteCount > 0 && (
+                            <>
+                              <span>•</span>
+                              <span class="text-amber-700 font-semibold">{subnoteCount} subnotes</span>
+                            </>
+                          )}
                         </div>
 
                         <!-- Title -->
-                        <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-amber-700 transition-colors leading-snug mb-2 line-clamp-2">
-                          <a href={`/releases/${post.slug}`}>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-900 group-hover:text-sky-700 transition-colors leading-snug mb-2 line-clamp-2">
+                          <a href={`/releases/${post.slug}`} class="hover:underline underline-offset-2">
                             {post.data.title}
                           </a>
                         </h3>
 
                         <!-- Description -->
-                        <p class="text-xs text-slate-600 leading-relaxed font-normal line-clamp-2 mb-4">
+                        <p class="text-xs text-slate-600 leading-relaxed font-normal line-clamp-2 mb-3.5">
                           {post.data.description}
                         </p>
+
+                        {post.data.tags && post.data.tags.length > 0 && (
+                          <div class="flex flex-wrap items-center gap-1 mb-4">
+                            {post.data.tags.slice(0, 3).map((tag) => (
+                              <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-50 text-slate-500 border border-slate-200/80">
+                                #{tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       <!-- Footer -->
@@ -176,7 +293,7 @@ for (const post of releasePosts) {
                         <span class="text-slate-400">{formattedDate}</span>
                         <a
                           href={`/releases/${post.slug}`}
-                          class="font-semibold text-slate-900 group-hover:text-amber-700 flex items-center gap-1"
+                          class="font-semibold text-sky-700 hover:text-sky-900 underline underline-offset-2 flex items-center gap-1"
                         >
                           Read Guide <span class="transition-transform group-hover:translate-x-0.5">→</span>
                         </a>
@@ -190,6 +307,21 @@ for (const post of releasePosts) {
         })}
       </div>
 
+      <!-- Empty State -->
+      <div
+        id="release-empty-state"
+        class="hidden mt-6 p-10 rounded-xl bg-white border border-slate-200 text-center space-y-3"
+      >
+        <p class="text-sm font-semibold text-slate-800">No release guides matched your filters.</p>
+        <p class="text-xs text-slate-500 font-mono">Try selecting all drops or clearing the search box.</p>
+        <button
+          id="release-empty-reset-btn"
+          type="button"
+          class="inline-flex items-center px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors"
+        >
+          Reset Filters
+        </button>
+      </div>
     </div>
   </main>
 
@@ -198,39 +330,126 @@ for (const post of releasePosts) {
 
 <script>
   function initReleasesFilter() {
-    const filterBtns = document.querySelectorAll('.release-filter-btn');
-    const sections = document.querySelectorAll('.release-version-section');
+    const versionBtns = document.querySelectorAll<HTMLButtonElement>('.release-version-btn');
+    const actionBtns = document.querySelectorAll<HTMLButtonElement>('.release-action-btn');
+    const searchInput = document.getElementById('release-search-input') as HTMLInputElement | null;
+    const sections = document.querySelectorAll<HTMLElement>('.release-version-section');
+    const cards = document.querySelectorAll<HTMLElement>('[data-release-card]');
+    const statusCount = document.getElementById('release-status-count');
+    const resetBtn = document.getElementById('release-reset-btn');
+    const emptyResetBtn = document.getElementById('release-empty-reset-btn');
+    const emptyState = document.getElementById('release-empty-state');
 
-    if (filterBtns.length === 0) return;
+    if (sections.length === 0 || cards.length === 0) return;
 
-    filterBtns.forEach((btn) => {
-      (btn as HTMLElement).onclick = () => {
-        const filter = btn.getAttribute('data-filter') || 'all';
+    const params = new URLSearchParams(window.location.search);
+    let activeVersion = params.get('version') || 'all';
+    let activeAction = params.get('action') || 'all';
+    let activeQuery = params.get('q') || '';
 
-        filterBtns.forEach((b) => {
-          const isMatch = b.getAttribute('data-filter') === filter;
-          if (isMatch) {
-            b.className = 'release-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all cursor-pointer bg-white text-slate-900 shadow-2xs';
+    if (searchInput && activeQuery) searchInput.value = activeQuery;
+
+    function syncUrl() {
+      const next = new URLSearchParams();
+      if (activeVersion !== 'all') next.set('version', activeVersion);
+      if (activeAction !== 'all') next.set('action', activeAction);
+      if (activeQuery) next.set('q', activeQuery);
+      const qStr = next.toString();
+      const target = qStr ? `${window.location.pathname}?${qStr}` : window.location.pathname;
+      window.history.replaceState({}, '', target);
+    }
+
+    function applyFilters() {
+      activeQuery = (searchInput?.value || '').trim().toLowerCase();
+
+      versionBtns.forEach((b) => {
+        const isMatch = b.getAttribute('data-version-filter') === activeVersion;
+        b.className = isMatch
+          ? 'release-version-btn px-3 py-1.5 rounded-lg text-xs font-semibold tracking-tight transition-all cursor-pointer bg-white text-slate-900 shadow-2xs'
+          : 'release-version-btn px-3 py-1.5 rounded-lg text-xs font-medium tracking-tight text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+      });
+
+      actionBtns.forEach((b) => {
+        const isMatch = b.getAttribute('data-action-filter') === activeAction;
+        b.className = isMatch
+          ? 'release-action-btn px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-slate-900 text-white cursor-pointer transition-colors'
+          : 'release-action-btn px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 cursor-pointer transition-colors';
+      });
+
+      let visibleCards = 0;
+
+      sections.forEach((sec) => {
+        const secVersion = sec.getAttribute('data-version');
+        const matchesSectionVersion = activeVersion === 'all' || secVersion === activeVersion;
+        const secCards = sec.querySelectorAll<HTMLElement>('[data-release-card]');
+        let sectionVisible = 0;
+
+        secCards.forEach((card) => {
+          const cardAction = card.getAttribute('data-action') || '';
+          const searchBlob = card.getAttribute('data-search') || '';
+          const matchesAction = activeAction === 'all' || cardAction === activeAction;
+          const matchesQuery = !activeQuery || searchBlob.includes(activeQuery);
+
+          if (matchesSectionVersion && matchesAction && matchesQuery) {
+            card.classList.remove('hidden');
+            card.classList.add('flex');
+            sectionVisible++;
+            visibleCards++;
           } else {
-            b.className = 'release-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium tracking-tight text-slate-600 hover:text-slate-900 transition-all cursor-pointer';
+            card.classList.add('hidden');
+            card.classList.remove('flex');
           }
         });
 
-        sections.forEach((sec) => {
-          const el = sec as HTMLElement;
-          const version = el.getAttribute('data-version');
-          if (filter === 'all' || version === filter) {
-            el.classList.remove('hidden', 'tab-panel-animate');
-            el.classList.add('is-revealed');
-            void el.offsetWidth;
-            el.classList.add('tab-panel-animate');
-          } else {
-            el.classList.add('hidden');
-            el.classList.remove('tab-panel-animate');
-          }
-        });
+        if (sectionVisible > 0) {
+          sec.classList.remove('hidden', 'tab-panel-animate');
+          sec.classList.add('is-revealed');
+          void sec.offsetWidth;
+          sec.classList.add('tab-panel-animate');
+        } else {
+          sec.classList.add('hidden');
+          sec.classList.remove('tab-panel-animate');
+        }
+      });
+
+      if (statusCount) {
+        statusCount.textContent = `Showing ${visibleCards} of ${cards.length} release guides`;
+      }
+
+      const hasFilter = activeVersion !== 'all' || activeAction !== 'all' || activeQuery !== '';
+      if (resetBtn) resetBtn.classList.toggle('hidden', !hasFilter);
+      if (emptyState) emptyState.classList.toggle('hidden', visibleCards > 0);
+
+      syncUrl();
+    }
+
+    function resetFilters() {
+      activeVersion = 'all';
+      activeAction = 'all';
+      activeQuery = '';
+      if (searchInput) searchInput.value = '';
+      applyFilters();
+    }
+
+    versionBtns.forEach((btn) => {
+      btn.onclick = () => {
+        activeVersion = btn.getAttribute('data-version-filter') || 'all';
+        applyFilters();
       };
     });
+
+    actionBtns.forEach((btn) => {
+      btn.onclick = () => {
+        activeAction = btn.getAttribute('data-action-filter') || 'all';
+        applyFilters();
+      };
+    });
+
+    if (searchInput) searchInput.oninput = applyFilters;
+    if (resetBtn) resetBtn.onclick = resetFilters;
+    if (emptyResetBtn) emptyResetBtn.onclick = resetFilters;
+
+    applyFilters();
   }
 
   document.addEventListener('astro:page-load', initReleasesFilter);
